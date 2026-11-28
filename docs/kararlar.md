@@ -15,3 +15,4 @@
 | 9 | Kıyıdan uzaklaşma senaryosu kaldırıldı, **6 test senaryosu** kaldı | Kapsamı daraltmak için |
 | 10 | Algoritmalar ve Monte Carlo için **Python**, sistem demosu için **ROS 2 / Gazebo / ArduPilot SITL**; MATLAB isteğe bağlı | Hepsi ücretsiz ve açık kaynak. Ekip ROS 2'yi Robotik dersinden biliyor |
 | 11 | Mikrodenetleyici olarak Arduino Uno yerine **ESP32** seçildi | Uno'nun 2 KB RAM'i ve 8 bit işlemcisi EKF ve ölçüm protokolü için yetersiz. ESP32 hızlı ve Wi-Fi/BT'si var |
+| 12 | **Yer istasyonu sistemin parçası değil.** Sistem: konumu bilinen yer beacon'ları + hava aracındaki modül + uçuş kartı. Beacon'lar kendi aralarında haberleşmez, sadece hava aracıyla konuşur | Danışmanın Hafta 9 sunumundaki düzeltmesi (25 Kasım 2026). MAVProxy/QGC yalnızca simülasyonda test ve gözlem aracı olarak kullanılabilir |
