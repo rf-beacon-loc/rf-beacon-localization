@@ -25,7 +25,7 @@ Bu belge, çalışırken akla gelen ve henüz karara bağlanmamış fikirleri to
 
 - TÜBİTAK: Yöntemdeki teknik detay değişikliği; ara ve sonuç raporunda gerekçesiyle yazılır. Bütçe kalemlerine dokunmuyor.
 - Hocaya "çıkış formatını şu sebeple GPS_INPUT yapıyoruz" diye bildirilmeli.
-- Modül kendi HEARTBEAT'ini de göndermeli (aynı sysid, compid 220), yoksa yer istasyonundan modüle giden komutlar yönlendirilmez.
+- Modül kendi HEARTBEAT'ini de göndermeli (aynı sysid, compid 220); uçuş kartı modülün kopup kopmadığını bundan anlar.
 - GPS zamanı (time_week, time_week_ms) modülün kendi saatinden hesaplanmalı.
 
 **Karar verilecekler:**
@@ -50,6 +50,8 @@ Kazanım: hocaya gösterilecek ilk somut çıktı, TÜBİTAK başarı ölçütle
 - [ ] Ekip: kim üstleniyor, ne zamana?
 
 ## Fikir 3: Modülün kendi parametreleri (MAVLink Parameter Protocol)
+
+> **Kapsam dışı (25 Kasım 2026):** Bu fikir modülü yer istasyonundan (QGC) ayarlamaya dayanıyor. Yer istasyonu sistemin parçası değil ([`kararlar.md`](kararlar.md) #12). Beacon konumları şimdilik modülde dosya/ayar olarak tutulur.
 
 Öneri: beacon modülü MAVLink parametre protokolünü desteklesin ve kendi ayarlarını parametre olarak sunsun. QGroundControl parametre listesini MAV_COMP_ID_ALL (target_component = 0) ile tüm bileşenlerden istediği için modülün ayarları QGC'de uçuş kartının parametreleriyle yan yana görünür ve oradan değiştirilebilir.
 
