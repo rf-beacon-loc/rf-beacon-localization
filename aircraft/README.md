@@ -10,5 +10,30 @@ Beacon mesafe ölçümlerinden konum üretir ve uçuş kartına GPS gibi verir.
 5. **Bütünlük:** Görülen beacon sayısı ve HDOP'u kontrol et. Yetersizse fix kalitesini düşür.
 6. **Çıktı:** NMEA 0183 GGA/RMC (5 Hz). Alternatifi MAVLink `GPS_INPUT`.
 
+## Konum modülü ve simülatör (`konum/`)
+Akıştaki 2. adımın ilk sürümü: konumu bilinen beacon direklerine olan mesafelerden hava aracının konumunu hesaplar. TWR henüz yok; mesafe gerçek konumdan hesaplanıp gürültü ekleniyor.
+
+| Dosya | İçerik |
+|---|---|
+| `konum/harita.py` | Alan ve beacon direkleri (yerel x doğu, y kuzey, z yukarı; metre), JSON kaydet/yükle |
+| `konum/olcum.py` | Menzildeki beacon'lar için gürültülü mesafe üretir (TWR yerine geçici) |
+| `konum/cozucu.py` | Doğrusal ilk tahmin + Gauss-Newton en küçük kareler; HDOP, VDOP, artık RMS |
+| `konum/uygulama.py` | Etkileşimli simülatör: drone'u haritada gezdir, hesaplanan konumu canlı gör |
+| `konum/demo.py` | Sabit rota; hata grafiği ve CSV üretir (`konum/sonuclar/`) |
+| `tests/test_konum.py` | Testler |
+
+`aircraft/` klasöründe çalıştır (Python 3.10+, numpy, matplotlib; Tkinter Python ile gelir):
+
+```
+python -m konum.uygulama                  # simülatör penceresi
+python -m konum.demo                      # LoRa benzeri, mesafe gürültüsü 1 m
+python -m konum.demo --sigma 0.3 --baro   # UWB benzeri + barometre irtifası
+python -m pytest tests
+```
+
+Simülatörde drone fareyle sürüklenir ya da ok tuşları / WASD ile gezdirilir (Shift ile 100 m). Konum 5 Hz'de hesaplanır.
+
+En az 4 beacon gerekir; barometre irtifası verilirse 3 yeter. Beacon'lar yerde olduğu için yükseklik zayıf bulunur (demo: dikey hata %95'te 8,7 m, yatay 1,4 m), barometre bu yüzden önemli.
+
 ## Doğrulama
 Uçuş kartı, bizim verdiğimiz konumu yer istasyonuna `GPS_RAW_INT` olarak bildirir (fix_type, eph = HDOP×100, satellites_visible = beacon sayısı). Ayrıntı: [`docs/calisma-notlari/mavlink_gps_raw_int.md`](../docs/calisma-notlari/mavlink_gps_raw_int.md)
