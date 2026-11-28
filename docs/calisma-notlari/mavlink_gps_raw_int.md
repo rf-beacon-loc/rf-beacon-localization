@@ -5,7 +5,7 @@ Hafta 9 görevleri: (3) MAVLink GPS mesajının parametrelerini incelemek (GPS_R
 ## 1. Büyük resim
 - GPS alıcısı konumu hesaplar ve uçuş kartına (ArduPilot/PX4) verir.
 - Uçuş kartı bu konumu IMU, barometre ve pusulayla birlikte EKF'de birleştirir. Loiter, waypoint ve RTL modlarının hepsi bu konuma dayanır.
-- Uçuş kartı, GPS'in ham bilgisini yer istasyonuna **MAVLink `GPS_RAW_INT`** mesajıyla gönderir.
+- Uçuş kartı, GPS'in ham bilgisini **MAVLink `GPS_RAW_INT`** mesajıyla yayınlar; normal bir drone'da bunu yer istasyonu okur. (Bizim sistemde yer istasyonu yok; bkz. son bölüm.)
 
 ## 2. MAVLink
 - Drone ile yer istasyonu arasında kullanılan hafif, binary bir mesaj protokolü. Her mesajın bir adı ve bir numarası var: HEARTBEAT = 0, GPS_RAW_INT = 24, GLOBAL_POSITION_INT = 33, GPS_INPUT = 232.
@@ -77,4 +77,4 @@ while True:
 | 4 bilinmeyen (saat hatası dahil) | Saat hatası bilinmeyeni yok, 3 bilinmeyen kalır. Güvenilirlik için yine en az 4 beacon hedefleniyor |
 | HDOP / VDOP | Beacon geometrisinden aynı yöntemle hesaplanır. Beacon'lar yerde olduğu için VDOP kötüdür, barometre gerekir |
 
-Bizim modül, hesapladığı konumu NMEA veya `GPS_INPUT` ile uçuş kartına verir. Uçuş kartı bunu yer istasyonuna yine `GPS_RAW_INT` olarak bildirir.
+Bizim modül, hesapladığı konumu NMEA veya `GPS_INPUT` ile uçuş kartına verir. Sahada yer istasyonu yok ([`kararlar.md`](../kararlar.md) #12); `GPS_RAW_INT` yalnızca simülasyon ve testte, kartın bizim konumumuzu nasıl gördüğünü izlemek için kullanılır.

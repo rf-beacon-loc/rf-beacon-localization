@@ -36,4 +36,4 @@ Simülatörde drone fareyle sürüklenir ya da ok tuşları / WASD ile gezdirili
 En az 4 beacon gerekir; barometre irtifası verilirse 3 yeter. Beacon'lar yerde olduğu için yükseklik zayıf bulunur (demo: dikey hata %95'te 8,7 m, yatay 1,4 m), barometre bu yüzden önemli.
 
 ## Doğrulama
-Uçuş kartı, bizim verdiğimiz konumu yer istasyonuna `GPS_RAW_INT` olarak bildirir (fix_type, eph = HDOP×100, satellites_visible = beacon sayısı). Ayrıntı: [`docs/calisma-notlari/mavlink_gps_raw_int.md`](../docs/calisma-notlari/mavlink_gps_raw_int.md)
+Sahada yer istasyonu yok ([`kararlar.md`](../docs/kararlar.md) #12). Simülasyonda ve testte ise uçuş kartının bizim verdiğimiz konumu nasıl gördüğü, kartın yayınladığı `GPS_RAW_INT` mesajından izlenebilir (fix_type, eph = HDOP×100, satellites_visible = beacon sayısı); bunun için MAVProxy/QGC yalnızca gözlem aracı olarak kullanılır. Ayrıntı: [`docs/calisma-notlari/mavlink_gps_raw_int.md`](../docs/calisma-notlari/mavlink_gps_raw_int.md)
