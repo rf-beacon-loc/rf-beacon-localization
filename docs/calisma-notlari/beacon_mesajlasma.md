@@ -31,14 +31,65 @@ Hava aracı                                     Beacon i (i = 1..N)
 | 1 ms | 40 ppm | 6 m |
 | 10 ms | 10 ppm | 15 m |
 
-UWB'nin < 0,5 m hedefi için bu kabul edilemez. Üçüncü mesaj (SON) eklenip Qorvo'nun asimetrik DS-TWR formülü kullanılınca saat farkının etkisi büyük ölçüde kalkar:
+UWB'nin < 0,5 m hedefi için bu kabul edilemez. Üçüncü mesaj (SON) eklenip çift taraflı ölçüm yapılınca saat farkının etkisi büyük ölçüde kalkar.
 
-`ToF = (T_tur1 · T_tur2 − T_cevap1 · T_cevap2) / (T_tur1 + T_tur2 + T_cevap1 + T_cevap2)`
+### 2.1 Asimetrik DS-TWR formülünü kullanacak mıyız?
 
-Alternatif olarak, DW1000/DW3000'in ölçtüğü taşıyıcı frekans farkıyla tek taraflı TWR düzeltilebilir. İki yol da masada; ilk deneyde DS-TWR daha az risklidir.
+Zaman damgaları (U = hava aracı, B = beacon):
 
-- **Boru hattı (pipelining):** DS-TWR'de mesafeyi hesaplamak için beacon'ın SON mesajını aldığı an (t6) gerekir. Dördüncü bir mesaj göndermek yerine beacon, t6'yı **bir sonraki çevrimin CEVAP'ı içinde** gönderir. Hava aracı mesafeyi bir çevrim (200 ms) gecikmeyle hesaplar ama mesaj sayısı N + 2'de kalır.
-- **LoRa bölgesi:** SX1280'in kendi ranging motoru var. Hava aracı "master", beacon "slave"; master sorguyu beacon'ın 8–32 bitlik **ranging adresiyle** gönderir, adres tutan slave cevap verir, sonuç master'da (hava aracında) çıkar. Semtech'in uygulama notu saat ve frekans hatasını azaltmak için rollerin değiştirilip iki sonucun ortalamasının alınmasını öneriyor. Bu ranging değişimi kullanıcı verisi taşımadığı için beacon kimliği adresten anlaşılır; durum bilgisi gerekiyorsa ayrı, kısa bir LoRa paketiyle gelir.
+```
+U: t1 SORGU gönderir ──────────► B: t2 alır
+                                 B: t3 CEVAP gönderir
+U: t4 alır ◄────────────────────
+U: t5 SON gönderir ────────────► B: t6 alır
+
+T_tur1   = t4 − t1 (U saati)      T_cevap1 = t3 − t2 (B saati)
+T_cevap2 = t5 − t4 (U saati)      T_tur2   = t6 − t3 (B saati)
+```
+
+| | Simetrik formül | Asimetrik formül (Qorvo) |
+|---|---|---|
+| Formül | `ToF = (T_tur1 − T_cevap1 + T_tur2 − T_cevap2) / 4` | `ToF = (T_tur1 · T_tur2 − T_cevap1 · T_cevap2) / (T_tur1 + T_tur2 + T_cevap1 + T_cevap2)` |
+| Şartı | T_cevap1 ≈ T_cevap2 olmalı | Yok; bekleme süreleri farklı olabilir |
+| Saat farkı hatası | Bekleme süreleri farklıysa büyür | Birinci dereceden söner (mm altı) |
+
+**UWB'de evet, asimetrik formül kullanılmalı.** Gerekçe: SORGU tek bir yayın, beacon'lar sırayla kendi dilimlerinde cevap veriyor ve sonra tek bir SON gidiyor. Bu yüzden T_cevap2 her beacon için farklı: ilk cevap veren beacon SON'u uzun bekler, sonuncusu kısa. Bu kadar eşitsiz bekleme sürelerinde simetrik formül metrelerce hata verir, asimetrik formül etkilenmez. Bedeli: dört süre de gerekiyor ve ikisi (T_cevap1, T_tur2) beacon'ın saatinde; beacon bunları hava aracına geri göndermek zorunda (bkz. 2.2).
+
+**Masadaki alternatif: saat farkı düzeltmeli SS-TWR.** DW1000/DW3000, gelen sinyalin taşıyıcısından karşı tarafın saat farkını (ppm) tahmin edebiliyor (Qorvo `ss_twr_initiator` örneği `dwt_readclockoffset` ile bunu yapıyor). Böylece tek gidiş-dönüşle (SORGU → CEVAP) santimetre düzeyine inilebiliyor; SON'a gerek kalmıyor, mesaj sayısı N + 1'e düşüyor. Zayıf yanı: düzeltme taşıyıcı tahminine bağlı, yansımalı ortamda daha kırılgan.
+
+**Öneri:** UWB'de asimetrik DS-TWR temel yöntem. Kartlar gelince ikisi aynı mesafede ölçülüp karşılaştırılsın; hava süresi yetmezse SS-TWR + saat düzeltmesine geçilir. LoRa'da bu formül kullanılmaz: SX1280'in ranging motoru ham zaman damgası vermiyor, saat hatasını rolleri değiştirip ortalama alarak kendisi azaltıyor.
+
+### 2.2 Boru hattı (pipelining)
+
+**Sorun:** Asimetrik formül T_tur2 = t6 − t3'e ihtiyaç duyar. t6, beacon'ın SON'u aldığı an, yani konuşmanın en sonu. Hava aracının bunu öğrenmesi için normalde beacon'ın dördüncü bir mesaj (RAPOR) göndermesi gerekir.
+
+**Çözüm:** Beacon RAPOR'u ayrıca göndermez; önceki çevrimin T_tur2 değerini **bir sonraki çevrimin CEVAP'ının içine** koyar:
+
+```
+Çevrim n  : SORGU(n) → CEVAP(n) → SON(n) ............ beacon t6(n)'yı not eder
+Çevrim n+1: SORGU(n+1) → CEVAP(n+1, içinde T_tur2(n)) → SON(n+1)
+                         └─► hava aracı çevrim n'nin mesafesini artık hesaplar
+```
+
+Benzetme: çamaşır makinesi ile kurutma makinesi. İlk yükün kurumasını beklemeden ikinci yükü yıkamaya başlarsın; adımlar iç içe geçer.
+
+| | Boru hattı yok | Boru hattı var |
+|---|---|---|
+| Çevrim başına mesaj (N beacon) | 1 SORGU + N CEVAP + 1 SON + N RAPOR = 2N + 2 | N + 2 |
+| 6 beacon | 14 mesaj | 8 mesaj |
+| Gecikme | Yok | 1 çevrim (5 Hz'de 200 ms) |
+
+Dezavantajlar:
+
+- Konum bir çevrim geriden gelir. Ölçümün zamanı bilindiği için uçuş kartının EKF'i bunu telafi eder.
+- Bir CEVAP kaybolursa o beacon için iki ölçüm birden gider: bu çevrimin ölçümü ve önceki çevrimin T_tur2'si.
+- Hava aracı önceki çevrimin t1, t4, t5 ve T_cevap1 değerlerini hafızada tutmalıdır.
+
+T_cevap1 ise gecikmesiz gidebilir: DW1000/DW3000'in **gecikmeli gönderim** özelliğiyle beacon CEVAP'ı hangi anda (t3) göndereceğini önceden ayarlar ve T_cevap1'i aynı mesajın içine yazar. Sonraki çevrime kalan tek değer T_tur2.
+
+### 2.3 LoRa bölgesi
+
+SX1280'in kendi ranging motoru var. Hava aracı "master", beacon "slave"; master sorguyu beacon'ın 8–32 bitlik **ranging adresiyle** gönderir, adres tutan slave cevap verir, sonuç master'da (hava aracında) çıkar. Semtech'in uygulama notu saat ve frekans hatasını azaltmak için rollerin değiştirilip iki sonucun ortalamasının alınmasını öneriyor. Bu ranging değişimi kullanıcı verisi taşımadığı için beacon kimliği adresten anlaşılır; durum bilgisi gerekiyorsa ayrı, kısa bir LoRa paketiyle gelir.
 
 ## 3. CEVAP mesajının içeriği (UWB)
 
@@ -48,13 +99,40 @@ Alternatif olarak, DW1000/DW3000'in ölçtüğü taşıyıcı frekans farkıyla 
 | Çevrim no | 1 | SORGU'daki numaranın aynısı; eski cevabı yeni sanmayı önler |
 | Beacon id | 2 | Haritadaki direği gösterir |
 | Hava aracı id | 2 | Birden fazla hava aracı varsa cevap kime |
-| t2 – t3 (cevap gecikmesi) | 5 | Beacon'ın saatine göre, 40 bit (DW1000'de ~15,65 ps çözünürlük) |
-| Önceki çevrimin t6'sı | 5 | Boru hattı için |
+| T_cevap1 = t3 − t2 | 5 | Beacon'ın saatine göre, 40 bit (DW1000'de ~15,65 ps çözünürlük) |
+| Önceki çevrimin T_tur2 = t6 − t3 | 5 | Boru hattı için (2.2) |
 | Harita sürümü | 2 | Hava aracındaki haritayla aynı mı? |
 | Durum bayrakları | 1 | Pil düşük, kurcalandı, konum ölçümü eski vb. |
 | Doğrulama etiketi | 4–8 | Paylaşılan anahtarla kısaltılmış imza (sahte cevaba karşı) |
 | FCS (CRC) | 2 | Radyo tarafından eklenir |
 | **Toplam** | **~25–30** | UWB'de 6,8 Mbps ile iletim süresi preamble dahil ms'nin altında |
+
+### 3.1 Normalde UWB mesajı böyle mi?
+
+"UWB'nin mesajı" diye tek bir standart yok: IEEE 802.15.4z radyo katmanını tanımlar, mesajın içeriği uygulamaya ya da üst protokole kalır. Gerçekte üç örnek var:
+
+**a) IEEE 802.15.4 MAC çerçevesi** (neredeyse her UWB çipi bunu kullanır):
+
+```
+Frame Control (2) | Sıra no (1) | PAN ID (2) | Hedef adres (2) | Kaynak adres (2) | Yük ... | FCS (2)
+```
+
+Yukarıdaki tablonun bir kısmı aslında bu başlıkta zaten var:
+
+| Bizim alan | 802.15.4 karşılığı |
+|---|---|
+| Beacon id / hava aracı id | Kaynak / hedef kısa adres |
+| Çevrim no | Sıra numarası |
+| FCS | Donanımın eklediği CRC |
+| Doğrulama etiketi | 802.15.4 güvenliği (AES-CCM*, 4/8/16 bayt MIC) |
+
+Yani alanlar doğru ama gerçek çerçevede bunlar "yük" değil "başlık" olur; yükte mesaj tipi, iki süre, harita sürümü ve durum bayrakları kalır.
+
+**b) Qorvo örnek kodu** (`ds_twr_initiator` / `ds_twr_responder`): POLL ve RESPONSE yalnızca başlık + fonksiyon kodu; FINAL ise başlık + fonksiyon kodu + üç zaman damgası (poll_tx, resp_rx, final_tx, her biri 4 bayt) taşır. Önemli fark: orada mesafeyi **cevap veren taraf** hesaplar, çünkü zaman damgaları ona gider. Bizde mesafeyi **hava aracı** bilmeli; yön tersine döner ve beacon kendi sürelerini hava aracına gönderir.
+
+**c) FiRa / 802.15.4z standart akışı** (telefonlar, araç anahtarları): Ranging Control, Ranging Initiation (≈ SORGU), Ranging Response (≈ CEVAP), Ranging Final (≈ SON), Measurement Report (≈ boru hattıyla CEVAP'a gömdüğümüz T_tur2), Ranging Result Report. FiRa'nın "one-to-many DS-TWR" modu bizim tasarıma çok benzer; fark, FiRa raporu ayrı bir aşamada gönderir, biz bir sonraki CEVAP'a gömeriz.
+
+**Sonuç:** 3. bölümdeki içerik mantık olarak doğru, ~25–30 bayt gerçekçi. Uygulamada alanlar 802.15.4 çerçevesine oturtulmalı: kimlikler ve sıra no başlığa, doğrulama MAC güvenliğine, CRC donanıma. LoRa tarafında SX1280 ranging paketi kullanıcı verisi taşımaz (yalnızca adres); zaman/durum bilgisi gerekiyorsa ayrı, normal LoRa paketleriyle gider.
 
 **Beacon kendi konumunu göndermeli mi?** Hayır, öneri: beacon konumları uçuştan önce hava aracına imzalı bir harita dosyası olarak yüklenir ([`fikirler.md`](../fikirler.md)'deki kapsam notuyla aynı: "beacon konumları modülde dosya/ayar olarak tutulur"). Beacon yalnızca id ve harita sürümünü gönderir. Gerekçe: (1) mesaj kısalır, (2) konumu havadan gönderen bir beacon taklit edilirse hava aracı sahte bir direği gerçek sanar, (3) harita sürümü uyuşmazsa hava aracı o beacon'ı kullanmaz.
 
