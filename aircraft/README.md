@@ -8,7 +8,7 @@ Beacon mesafe ölçümlerinden konum üretir ve uçuş kartına GPS gibi verir.
 3. **EKF:** Tahmin adımında IMU ve barometreyi, düzeltme adımında beacon mesafelerini kullan. Çıktı 5 Hz.
 4. **Aykırı ölçüm / NLOS:** Beklenenden çok sapan ölçümleri at.
 5. **Bütünlük:** Görülen beacon sayısı ve HDOP'u kontrol et. Yetersizse fix kalitesini düşür.
-6. **Çıktı:** NMEA 0183 GGA/RMC (5 Hz). Alternatifi MAVLink `GPS_INPUT`.
+6. **Çıktı:** MAVLink `GPS_INPUT` (5 Hz). Yedek olarak NMEA 0183 GGA/RMC.
 
 ## Konum modülü ve simülatör (`konum/`)
 Akıştaki 2. adımın ilk sürümü: konumu bilinen beacon direklerine olan mesafelerden hava aracının konumunu hesaplar. TWR henüz yok; mesafe gerçek konumdan hesaplanıp gürültü ekleniyor.

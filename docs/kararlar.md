@@ -10,7 +10,7 @@
 | 4 | **Hibrit LoRa (SX1280) + UWB** kullanılacak, eğik mesafeye göre biri seçilecek | Uzak mesafede LoRa'nın menzili, yakında UWB'nin hassasiyeti işe yarıyor. SX1276/SX1278 mesafe ölçemiyor |
 | 5 | Hava aracı yokken beacon'lar **uyuyacak**, LoRa uyandırma sinyaliyle ölçüme geçecek | Enerji tasarrufu için. Uyandırma mesajları imzalı olacak ve sıklıkları sınırlanacak |
 | 6 | Her noktada **en az 4 beacon** görülecek (k = 4); karşılaştırma tabanı altıgen ızgara | Belirsizliği çözmek, hatalı ölçümü ayıklamak ve geometriyi iyi tutmak için. Altıgen ızgara, düzenli yerleşimler içinde en az beacon kullananı (kareye göre yaklaşık %23 daha az) |
-| 7 | Konum **EKF** ile hesaplanacak (IMU + barometre + beacon); çıktı **5 Hz NMEA** olacak | Hocanın yönlendirmesi. Uçuş kartında değişiklik gerekmiyor. Alternatifi MAVLink `GPS_INPUT` |
+| 7 | Konum **EKF** ile hesaplanacak (IMU + barometre + beacon); çıktı **5 Hz MAVLink `GPS_INPUT`**, yedek olarak NMEA 0183 GGA/RMC | `GPS_INPUT` yatay/dikey doğruluğu (metre) ve 3 eksenli hızı taşıyor, NMEA taşımıyor; ArduPilot EKF3 konumu bu doğruluğa göre ağırlıklandırıyor. İkisi de uçuş kartında yazılım değişikliği gerektirmiyor, yalnızca parametre ayarı (`GPS1_TYPE=14` ya da `5`). NMEA, MAVLink kullanmayan kartlar için yedek |
 | 8 | **Hava-hava işbirlikçi mod kaldırıldı** | Kapsamı daraltmak için |
 | 9 | Kıyıdan uzaklaşma senaryosu kaldırıldı, **6 test senaryosu** kaldı | Kapsamı daraltmak için |
 | 10 | Algoritmalar ve Monte Carlo için **Python**, sistem demosu için **ROS 2 / Gazebo / ArduPilot SITL**; MATLAB isteğe bağlı | Hepsi ücretsiz ve açık kaynak. Ekip ROS 2'yi Robotik dersinden biliyor |
