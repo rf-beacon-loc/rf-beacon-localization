@@ -18,6 +18,7 @@ Akıştaki 2. adımın ilk sürümü: konumu bilinen beacon direklerine olan mes
 | `konum/harita.py` | Alan ve beacon direkleri (yerel x doğu, y kuzey, z yukarı; metre), JSON kaydet/yükle |
 | `konum/olcum.py` | Menzildeki beacon'lar için gürültülü mesafe üretir (TWR yerine geçici) |
 | `konum/cozucu.py` | Doğrusal ilk tahmin + Gauss-Newton en küçük kareler; HDOP, VDOP, artık RMS |
+| `konum/donusum.py` | Yerel koordinat → enlem/boylam/irtifa (GPS_INPUT için) |
 | `konum/uygulama.py` | Etkileşimli simülatör: drone'u haritada gezdir, hesaplanan konumu canlı gör |
 | `konum/demo.py` | Sabit rota; hata grafiği ve CSV üretir (`konum/sonuclar/`) |
 | `tests/test_konum.py` | Testler |
@@ -32,6 +33,9 @@ python -m pytest tests
 ```
 
 Simülatörde drone fareyle sürüklenir ya da ok tuşları / WASD ile gezdirilir (Shift ile 100 m). Konum 5 Hz'de hesaplanır.
+
+- **Paket kaybı (%):** menzildeki her beacon'ın cevabı bu olasılıkla kaybolur; kayıp cevaplar haritada kırmızı kesikli çizgiyle, tabloda "kayıp" olarak görünür.
+- **GPS_INPUT kutusu (sol alt):** modülün o çevrimde uçuş kartına göndereceği MAVLink `GPS_INPUT` alanları (fix_type, lat/lon ×10⁷, alt, HDOP/VDOP, horiz/vert_accuracy, beacon sayısı) ve son 10 saniyede konum bulunan çevrimlerin oranı. Konum yoksa fix_type 1 gösterilir. Harita başlangıç noktası `konum/donusum.py`'de (örnek: 41,0082° K, 28,9784° D, 85 m). Alanların nasıl doldurulduğu: [`docs/calisma-notlari/beacon_mesajlasma.md`](../docs/calisma-notlari/beacon_mesajlasma.md).
 
 En az 4 beacon gerekir; barometre irtifası verilirse 3 yeter. Beacon'lar yerde olduğu için yükseklik zayıf bulunur (demo: dikey hata %95'te 8,7 m, yatay 1,4 m), barometre bu yüzden önemli.
 
