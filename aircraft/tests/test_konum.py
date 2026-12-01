@@ -72,3 +72,14 @@ def test_harita_json_kaydet_yukle(tmp_path):
     harita.kaydet(yol)
     yeni = Harita.yukle(yol)
     assert yeni.beaconlar == harita.beaconlar and tuple(yeni.alan) == harita.alan
+
+
+def test_yerel_koordinat_enlem_boylama_cevrilir():
+    from konum.donusum import ORIJIN_BOYLAM, ORIJIN_ENLEM, yerelden_wgs84
+    assert yerelden_wgs84(0, 0, 0)[:2] == (ORIJIN_ENLEM, ORIJIN_BOYLAM)
+    enlem, boylam, irtifa = yerelden_wgs84(999.64, 800.32, 119.94)  # Hafta 10 sunumundaki örnek
+    assert round(enlem * 1e7) == 410154066
+    assert round(boylam * 1e7) == 289902828
+    assert abs(irtifa - 204.94) < 1e-9
+    # 1 km kuzey ≈ 0,009°
+    assert abs(yerelden_wgs84(0, 1000, 0)[0] - ORIJIN_ENLEM - 0.009) < 2e-4
