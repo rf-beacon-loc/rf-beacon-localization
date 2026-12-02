@@ -37,6 +37,7 @@ Test senaryoları: GPS kesintisi/aldatma, beacon yerleşimi, beacon arızası, a
 | [`evaluation/`](evaluation/) | Test senaryoları, Monte Carlo, metrikler, istatistik | İP-5 |
 | [`hardware/`](hardware/) | Donanım doğrulaması: bağlantı şemaları, malzeme listesi | İA-6 |
 | [`docs/`](docs/) | Raporlar, TÜBİTAK başvurusu, sistem tasarımı, çalışma notları | – |
+| [`gorsellestirme/`](gorsellestirme/) | Konuları anlamak için tarayıcıda açılan etkileşimli görseller (koordinat sistemleri) | – |
 
 Alınan kararlar ve gerekçeleri: [`docs/kararlar.md`](docs/kararlar.md)
 
