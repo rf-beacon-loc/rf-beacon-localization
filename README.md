@@ -43,10 +43,10 @@ Alınan kararlar ve gerekçeleri: [`docs/kararlar.md`](docs/kararlar.md)
 
 ## Teknoloji yığını
 
-- **Python:** NumPy, SciPy, Shapely, pyproj, NetworkX, OR-Tools
+- **Python:** NumPy, SciPy, Matplotlib, Shapely, pyproj, NetworkX, OR-Tools, pymavlink, pytest
 - **Simülasyon:** Ubuntu 24.04, ROS 2 Jazzy, Gazebo Harmonic, ArduPilot SITL (`ardupilot_gz`)
-- **Gömülü:** ESP32, DW1000/DW3000 (UWB), SX1280 (LoRa, 2,4 GHz)
-- **Protokoller:** NMEA 0183, MAVLink
+- **Gömülü:** ESP32 (ESP-IDF, C), DW3000 (UWB), SX1280 (LoRa, 2,4 GHz)
+- **Protokoller:** MAVLink v2 (`GPS_INPUT`); yedek olarak NMEA 0183
 
 ## Ekip
 
