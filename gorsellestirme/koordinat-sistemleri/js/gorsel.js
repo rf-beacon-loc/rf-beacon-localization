@@ -7,7 +7,7 @@
 
 const WGS = elipsoid(ELIPSOIDLER.WGS84);
 const BES = elipsoid(ELIPSOIDLER.BESSEL);
-const RENK = { x: 0xE5534B, y: 0x3FB27F, z: 0x4C9AE8, vurgu: 0xF2A33A, mor: 0xB58CF0, geoid: 0x5FD3C4, gri: 0x8A9BAD };
+const RENK = { x: 0xFF6B6B, y: 0x4ADE80, z: 0x60A5FA, vurgu: 0xF5A524, mor: 0xC084FC, geoid: 0x2DD4BF, gri: 0x8B9098 };
 
 const DATUM_ABART = { kayma: 1 / 1000, donme: 36000, olcek: 0.02 }; // sahne birimi/m, çarpan, oran/ppm
 const GEOID_ABART = 4000;
@@ -15,7 +15,7 @@ const GEOID_ABART = 4000;
 const durum = {
   sekme: "ecef",
   enlem: 41.0082, boylam: 28.9784, h: 85,
-  basiklik: 60, geoid: false,
+  basiklik: 20, geoid: false,
   enu: { d: 2000, yon: 36 },
   datum: { dx: 0, dy: 0, dz: 0, rx: 0, ry: 0, rz: 0, m: 0 },
 };
@@ -39,6 +39,11 @@ sahne.add(new THREE.AmbientLight(0xffffff, 0.55));
 const isik = new THREE.DirectionalLight(0xffffff, 0.8);
 isik.position.set(3, 4, 2);
 sahne.add(isik);
+
+// Harita çizgileri (kıyı, sınır) ağır olduğu için ayrı grupta; yalnızca basıklık değişince yeniden kurulur
+const haritaGrubu = new THREE.Group();
+sahne.add(haritaGrubu);
+let haritaBasikligi = null;
 
 // Her güncellemede baştan kurulan nesneler bu grupta
 let dinamik = new THREE.Group();
@@ -131,30 +136,94 @@ function gorselNokta(enlem, boylam, h) {
   return llhdenEcef(enlem, boylam, h / WGS.a, gorselElipsoid());
 }
 
+// ---------- Elipsoid yüzeyi ve harita ----------
+// Yüzey enlem/boylam ızgarasından kurulur; böylece harita dokusu ve çizgiler basıklık abartılsa da üst üste oturur
+function elipsoidYuzeyi(el) {
+  const NB = 144, NE = 72, konum = [], uv = [], indeks = [];
+  for (let i = 0; i <= NE; i++)
+    for (let j = 0; j <= NB; j++) {
+      const t = uc(llhdenEcef(-90 + 180 * i / NE, -180 + 360 * j / NB, 0, el));
+      konum.push(t.x, t.y, t.z);
+      uv.push(j / NB, i / NE);
+    }
+  for (let i = 0; i < NE; i++)
+    for (let j = 0; j < NB; j++) {
+      const a = i * (NB + 1) + j, b = a + NB + 1;
+      indeks.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(konum, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(indeks);
+  geo.computeVertexNormals();
+  const mat = HARITA.doku
+    ? new THREE.MeshPhongMaterial({ map: HARITA.doku, transparent: true, opacity: 0.55, depthWrite: false, shininess: 12 })
+    : new THREE.MeshPhongMaterial({ color: 0x2A2F38, transparent: true, opacity: 0.35, depthWrite: false, shininess: 12 });
+  const yuzey = new THREE.Mesh(geo, mat);
+  yuzey.renderOrder = -2;  // önce yüzey çizilir; içteki kesikli çizgiler üstüne net biner
+  return yuzey;
+}
+
+// Kenar parlaması: yüzeyin kenarına doğru artan hafif bir ışık halkası
+function atmosfer(el) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { renk: { value: new THREE.Color(0xE8E2D6) } },
+    vertexShader: `varying vec3 vN; varying vec3 vG;
+      void main() { vN = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0);
+      vG = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`,
+    fragmentShader: `uniform vec3 renk; varying vec3 vN; varying vec3 vG;
+      void main() { float f = pow(1.0 - abs(dot(vN, vG)), 4.0); gl_FragColor = vec4(renk, f * 0.35); }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1.015, 72, 48), mat);
+  m.scale.set(1, el.b, 1);
+  m.renderOrder = -1;
+  return m;
+}
+
+function haritayiGuncelle(gorunur) {
+  haritaGrubu.visible = gorunur;
+  if (!gorunur || !HARITA.doku || haritaBasikligi === durum.basiklik) return;
+  haritaBasikligi = durum.basiklik;
+  haritaGrubu.children.forEach(o => { o.geometry.dispose(); o.material.dispose(); });
+  haritaGrubu.clear();
+  const el = gorselElipsoid();
+  const parcalar = (hatlar, renk, saydam) => {
+    const n = [];
+    for (const hat of hatlar)
+      for (let i = 1; i < hat.length; i++) {
+        if (Math.abs(hat[i][1]) > 89.5 || Math.abs(hat[i - 1][1]) > 89.5) continue;
+        n.push(uc(llhdenEcef(hat[i - 1][1], hat[i - 1][0], 0.0005, el)), uc(llhdenEcef(hat[i][1], hat[i][0], 0.0005, el)));
+      }
+    const geo = new THREE.BufferGeometry().setFromPoints(n);
+    const c = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: renk, transparent: true, opacity: saydam, depthWrite: false }));
+    c.renderOrder = -1;
+    haritaGrubu.add(c);
+  };
+  parcalar(HARITA.sinirlar, 0xF3EFE6, 0.22);
+  parcalar(HARITA.kiyilar, 0xF3EFE6, 0.7);
+}
+
 // ---------- Ortak parçalar: elipsoid, ekvator düzlemi, eksenler ----------
 function dunyayiCiz() {
   const el = gorselElipsoid();
-  const kure = new THREE.Mesh(
-    new THREE.SphereGeometry(1, 72, 48),
-    new THREE.MeshPhongMaterial({ color: 0x1D4E78, transparent: true, opacity: 0.28, depthWrite: false, shininess: 40 })
-  );
-  kure.scale.set(1, el.b, 1);
-  dinamik.add(kure);
+  dinamik.add(elipsoidYuzeyi(el));
+  dinamik.add(atmosfer(el));
 
   for (let enlem = -75; enlem <= 75; enlem += 15) {
     const n = [];
-    for (let b = 0; b <= 360; b += 4) n.push(llhdenEcef(enlem, b, 0, el));
-    cizgi(n, 0x3C7FB0, { saydam: enlem === 0 ? 0.9 : 0.35 });
+    for (let b = 0; b <= 360; b += 4) n.push(llhdenEcef(enlem, b, 0.001, el));
+    cizgi(n, enlem === 0 ? 0xF5F1E8 : 0xA1A8B3, { saydam: enlem === 0 ? 0.6 : 0.16 });
   }
   for (let boylam = 0; boylam < 360; boylam += 15) {
     const n = [];
-    for (let e = -90; e <= 90; e += 3) n.push(llhdenEcef(e, boylam, 0, el));
-    cizgi(n, 0x3C7FB0, { saydam: boylam === 0 ? 0.9 : 0.35 });
+    for (let e = -90; e <= 90; e += 3) n.push(llhdenEcef(e, boylam, 0.001, el));
+    cizgi(n, boylam === 0 ? 0xF5F1E8 : 0xA1A8B3, { saydam: boylam === 0 ? 0.6 : 0.16 });
   }
 
   const duzlem = new THREE.Mesh(
     new THREE.CircleGeometry(1.45, 96),
-    new THREE.MeshBasicMaterial({ color: 0x9AA7B5, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0xC8CDD5, transparent: true, opacity: 0.05, side: THREE.DoubleSide, depthWrite: false })
   );
   duzlem.rotation.x = -Math.PI / 2;
   dinamik.add(duzlem);
@@ -381,29 +450,29 @@ function kesitCiz(dusus) {
   g.clearRect(0, 0, W, H);
   g.font = "12px Segoe UI, sans-serif";
   const d = durum.enu.d;
-  if (d <= 0) { g.fillStyle = "#8A9BAD"; g.fillText("d = 0", sol, ust); return; }
+  if (d <= 0) { g.fillStyle = "#8B9098"; g.fillText("d = 0", sol, ust); return; }
   const derin = Math.max(Math.abs(dusus), 1e-9);
   const x = t => sol + (sag - sol) * t;
   const y = v => ust + (alt - ust) * (v / derin);   // v: düşüş (m, aşağı pozitif)
   const abart = ((alt - ust) / derin) / ((sag - sol) / d);
-  g.fillStyle = "#8A9BAD";
+  g.fillStyle = "#8B9098";
   g.fillText(`dikey ×${say(abart, 0)} abartılı`, sol, 16);
 
-  g.strokeStyle = "#F2A33A"; g.lineWidth = 2;
+  g.strokeStyle = "#F5A524"; g.lineWidth = 2;
   g.beginPath(); g.moveTo(x(0), y(0)); g.lineTo(x(1), y(0)); g.stroke();
-  g.strokeStyle = "#5FD3C4";
+  g.strokeStyle = "#2DD4BF";
   g.beginPath();
   for (let i = 0; i <= 80; i++) { const t = i / 80; g.lineTo(x(t), y(Math.abs(dusus) * t * t)); }
   g.stroke();
-  g.setLineDash([4, 3]); g.strokeStyle = "#E6EDF3"; g.lineWidth = 1;
+  g.setLineDash([4, 3]); g.strokeStyle = "#ECEDEE"; g.lineWidth = 1;
   g.beginPath(); g.moveTo(x(1), y(0)); g.lineTo(x(1), y(Math.abs(dusus))); g.stroke(); g.setLineDash([]);
 
-  g.fillStyle = "#F2A33A"; g.fillText("F", x(1) - 12, y(0) - 6);
-  g.fillStyle = "#5FD3C4"; g.fillText("S", x(1) - 12, y(Math.abs(dusus)) + 14);
-  g.fillStyle = "#E6EDF3";
+  g.fillStyle = "#F5A524"; g.fillText("F", x(1) - 12, y(0) - 6);
+  g.fillStyle = "#2DD4BF"; g.fillText("S", x(1) - 12, y(Math.abs(dusus)) + 14);
+  g.fillStyle = "#ECEDEE";
   const metin = Math.abs(dusus) < 1 ? `${say(Math.abs(dusus) * 100, 1)} cm` : Math.abs(dusus) < 1000 ? `${say(Math.abs(dusus), 2)} m` : `${say(Math.abs(dusus) / 1000, 1)} km`;
   g.fillText(metin, x(1) - g.measureText(metin).width - 16, (y(0) + y(Math.abs(dusus))) / 2 + 4);
-  g.fillStyle = "#8A9BAD";
+  g.fillStyle = "#8B9098";
   g.fillText("O", x(0) - 4, y(0) - 6);
   const dMetin = d < 1000 ? `${say(d, 0)} m` : `${say(d / 1000, d < 10000 ? 2 : 0)} km`;
   g.fillText(`d = ${dMetin}`, (W - g.measureText(`d = ${dMetin}`).width) / 2, H - 8);
@@ -459,6 +528,7 @@ function paneliGuncelle() {
 
 function ciz() {
   temizle();
+  haritayiGuncelle(durum.sekme !== "datum");
   if (durum.sekme === "ecef") ecefCiz();
   else if (durum.sekme === "llh") llhCiz();
   else if (durum.sekme === "datum") datumCiz();
@@ -575,3 +645,4 @@ function dongu() {
 boyutla();
 sekmeAc("ecef");
 dongu();
+haritayiYukle(ciz);
