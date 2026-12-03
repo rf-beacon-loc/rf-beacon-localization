@@ -1,6 +1,6 @@
 # Koordinat Sistemleri Görselleştirmesi
 
-Hafta 11 görev 1 (lokal konum / global konum ve dönüşüm) için çalışma aracı. ECEF, LLH (enlem/boylam/yükseklik) ve datum dönüşümünü 3B sahnede, kaydırıcılarla oynatarak gösterir.
+Hafta 11 görev 1 (lokal konum / global konum ve dönüşüm) için çalışma aracı. ECEF, LLH (enlem/boylam/yükseklik), datum dönüşümünü ve lokal ENU çerçevesini 3B sahnede, kaydırıcılarla oynatarak gösterir.
 
 ## Açma
 `index.html` dosyasını tarayıcıda çift tıklayarak açın. Kurulum gerekmez; Three.js internetten (cdnjs, jsdelivr) yüklendiği için bağlantı gerekir.
@@ -11,13 +11,14 @@ Hafta 11 görev 1 (lokal konum / global konum ve dönüşüm) için çalışma a
 | ECEF | X, Y, Z eksenleri ve P noktasının bu eksenlerdeki uzunlukları (u-blox Şekil 14) |
 | LLH | φ, λ, h; yüzeye dik çizgi (normal) ve R_N; jeodezik enlem φ ile merkezden ölçülen ψ farkı; geoid, h, H, N (u-blox Şekil 13, 15) |
 | Datum | 7 parametreli dönüşüm (ΔX, ΔY, ΔZ, φx, φy, φz, m); CH1903 örneği ve yanlış datum seçilirse oluşan kayma (u-blox Şekil 16, Tablo 3) |
+| ENU (lokal) | Orijinde yere teğet doğu-kuzey-yukarı çerçevesi; ECEF ↔ ENU formülleri; düz dünya varsayımının yüzeyden ayrılması (2 km'de ~31 cm) |
 
 Sağ paneldeki sayılar gerçek WGS-84 değerleridir. Çizimdeki basıklık, geoid ve datum büyüklükleri ise görünsün diye abartılmıştır; abartma oranları ekranda yazar.
 
 ## Dosyalar
 | Dosya | İçerik |
 |---|---|
-| `js/geodezi.js` | Hesaplar: elipsoid, LLH ↔ ECEF (denklem 17a–22a), 7 parametreli datum dönüşümü |
+| `js/geodezi.js` | Hesaplar: elipsoid, LLH ↔ ECEF (denklem 17a–22a), 7 parametreli datum dönüşümü, ECEF ↔ ENU |
 | `js/gorsel.js` | Three.js sahnesi ve panel |
 
 ## Kaynaklar
@@ -28,4 +29,3 @@ Sağ paneldeki sayılar gerçek WGS-84 değerleridir. Çizimdeki basıklık, geo
 - u-blox datum dönmelerinin işaret kuralını vermiyor. "Koordinat çerçevesi" kuralı kullanıldı: Tablo 3'teki CH1903 değerleri bu kuralla swisstopo'nun resmi 3 parametreli dönüşümüyle (674,374 / 15,056 / 405,346 m) Bern'de ~0,3 m içinde uyuşuyor, ters kuralla ~30 m sapıyor.
 - Tablo 3'ün PDF'ten çıkarılan metninde sütunlar kayık; CH1903 değerleri φx = 0,8065″, φy = 0,5789″, φz = 0,9542″, m = 5,66 ppm olarak okundu.
 - Geoid yüzeyi gerçek bir model değil, fikir vermek için birkaç dalganın toplamıdır. Gerçek N için EGM96/EGM2008 gerekir.
-- Lokal ENU (doğu-kuzey-yukarı) çerçevesi henüz yok; görev 1 alıştırması bittikten sonra eklenecek.

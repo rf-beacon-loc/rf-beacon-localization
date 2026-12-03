@@ -16,6 +16,7 @@ const durum = {
   sekme: "ecef",
   enlem: 41.0082, boylam: 28.9784, h: 85,
   basiklik: 60, geoid: false,
+  enu: { d: 2000, yon: 36 },
   datum: { dx: 0, dy: 0, dz: 0, rx: 0, ry: 0, rz: 0, m: 0 },
 };
 
@@ -75,8 +76,8 @@ function nokta(v, renk, yaricap = 0.022) {
   dinamik.add(m);
 }
 
-function ok(baslangic, yon, boy, renk) {
-  const o = new THREE.ArrowHelper(uc(yon).normalize(), uc(baslangic), boy, renk, 0.08, 0.04);
+function ok(baslangic, yon, boy, renk, uc_boy = 0.08) {
+  const o = new THREE.ArrowHelper(uc(yon).normalize(), uc(baslangic), boy, renk, uc_boy, uc_boy / 2);
   dinamik.add(o);
 }
 
@@ -316,6 +317,98 @@ function datumCiz() {
   cizgi([O, Pd], 0xF7C987, { kesikli: true, saydam: 0.9 });
 }
 
+// ---------- Sekme: ENU ----------
+// F: teğet düzlemde d kadar giden nokta. S: F'nin altındaki yüzey noktası (orijinle aynı h).
+function enuNoktalari(el, hOrijin, olcek) {
+  const a = durum.enu.yon * DERECE;
+  const F = enudenEcef([durum.enu.d * olcek * Math.sin(a), durum.enu.d * olcek * Math.cos(a), 0], durum.enlem, durum.boylam, hOrijin, el);
+  const l = ecefdenLlh(...F, el);
+  const S = llhdenEcef(l.enlem, l.boylam, hOrijin, el);
+  return { F, S, l };
+}
+
+function enuCiz() {
+  const el = dunyayiCiz();
+  const h0 = durum.h / WGS.a;
+  const O = llhdenEcef(durum.enlem, durum.boylam, h0, el);
+  const R = enuMatrisi(durum.enlem, durum.boylam);
+  const [E, N, U] = R;  // satırlar: doğu, kuzey, yukarı (ECEF'te)
+  const dV = durum.enu.d / WGS.a;
+  const a = durum.enu.yon * DERECE;
+  const yon = topla(carp(E, Math.sin(a)), carp(N, Math.cos(a)));
+
+  // Teğet düzlem
+  const s = Math.max(0.3, dV * 1.15);
+  const kose = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => uc(topla(O, topla(carp(E, i * s), carp(N, j * s)))));
+  const geo = new THREE.BufferGeometry().setFromPoints([kose[0], kose[1], kose[2], kose[0], kose[2], kose[3]]);
+  dinamik.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: RENK.vurgu, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false })));
+  cizgi([...kose.map(k => [k.x, -k.z, k.y]), [kose[0].x, -kose[0].z, kose[0].y]], RENK.vurgu, { saydam: 0.5 });
+  etiket("teğet düzlem", topla(O, topla(carp(E, -s * 0.8), carp(N, s * 0.9))), "kucuk");
+
+  // ENU eksenleri
+  const boy = Math.max(0.25, s * 0.55);
+  ok(O, E, boy, RENK.x, boy * 0.12); ok(O, N, boy, RENK.y, boy * 0.12); ok(O, U, boy, RENK.z, boy * 0.12);
+  etiket('<span class="renk-x">E (doğu)</span>', topla(O, carp(E, boy * 1.15)));
+  etiket('<span class="renk-y">N (kuzey)</span>', topla(O, carp(N, boy * 1.15)));
+  etiket('<span class="renk-z">U (yukarı)</span>', topla(O, carp(U, boy * 1.15)));
+  nokta(O, 0xffffff, 0.012);
+  etiket("O (orijin)", topla(O, carp(topla(E, N), -0.04)), "kucuk");
+
+  if (dV > 0) {
+    const { F, S } = enuNoktalari(el, h0, 1 / WGS.a);
+    kalinCizgi(O, F, RENK.vurgu, 0.005);
+    // Yüzey boyunca O'dan S'ye eğri
+    const yuzey = [];
+    for (let i = 0; i <= 60; i++) {
+      const t = i / 60;
+      const Ft = enudenEcef([dV * t * Math.sin(a), dV * t * Math.cos(a), 0], durum.enlem, durum.boylam, h0, el);
+      const lt = ecefdenLlh(...Ft, el);
+      yuzey.push(llhdenEcef(lt.enlem, lt.boylam, h0, el));
+    }
+    cizgi(yuzey, RENK.geoid);
+    cizgi([F, S], 0xffffff, { kesikli: true });
+    nokta(F, RENK.vurgu, 0.016); nokta(S, RENK.geoid, 0.016);
+    etiket('<span class="vurgu">F</span>', topla(F, carp(yon, 0.05)), "buyuk");
+    etiket('<span class="renk-geoid">S</span>', topla(S, carp(yon, 0.05)), "buyuk");
+    if (Math.hypot(...cikar(F, S)) > 0.03) etiket("düşüş", topla(orta(F, S), carp(yon, 0.07)), "kucuk");
+  }
+}
+
+// Yandan kesit: teğet doğru ve yüzey; dikey eksen otomatik abartılır
+function kesitCiz(dusus) {
+  const c = document.getElementById("kesit"), g = c.getContext("2d");
+  const W = c.width, H = c.height, sol = 14, sag = W - 14, ust = 34, alt = H - 26;
+  g.clearRect(0, 0, W, H);
+  g.font = "12px Segoe UI, sans-serif";
+  const d = durum.enu.d;
+  if (d <= 0) { g.fillStyle = "#8A9BAD"; g.fillText("d = 0", sol, ust); return; }
+  const derin = Math.max(Math.abs(dusus), 1e-9);
+  const x = t => sol + (sag - sol) * t;
+  const y = v => ust + (alt - ust) * (v / derin);   // v: düşüş (m, aşağı pozitif)
+  const abart = ((alt - ust) / derin) / ((sag - sol) / d);
+  g.fillStyle = "#8A9BAD";
+  g.fillText(`dikey ×${say(abart, 0)} abartılı`, sol, 16);
+
+  g.strokeStyle = "#F2A33A"; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(x(0), y(0)); g.lineTo(x(1), y(0)); g.stroke();
+  g.strokeStyle = "#5FD3C4";
+  g.beginPath();
+  for (let i = 0; i <= 80; i++) { const t = i / 80; g.lineTo(x(t), y(Math.abs(dusus) * t * t)); }
+  g.stroke();
+  g.setLineDash([4, 3]); g.strokeStyle = "#E6EDF3"; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(x(1), y(0)); g.lineTo(x(1), y(Math.abs(dusus))); g.stroke(); g.setLineDash([]);
+
+  g.fillStyle = "#F2A33A"; g.fillText("F", x(1) - 12, y(0) - 6);
+  g.fillStyle = "#5FD3C4"; g.fillText("S", x(1) - 12, y(Math.abs(dusus)) + 14);
+  g.fillStyle = "#E6EDF3";
+  const metin = Math.abs(dusus) < 1 ? `${say(Math.abs(dusus) * 100, 1)} cm` : Math.abs(dusus) < 1000 ? `${say(Math.abs(dusus), 2)} m` : `${say(Math.abs(dusus) / 1000, 1)} km`;
+  g.fillText(metin, x(1) - g.measureText(metin).width - 16, (y(0) + y(Math.abs(dusus))) / 2 + 4);
+  g.fillStyle = "#8A9BAD";
+  g.fillText("O", x(0) - 4, y(0) - 6);
+  const dMetin = d < 1000 ? `${say(d, 0)} m` : `${say(d / 1000, d < 10000 ? 2 : 0)} km`;
+  g.fillText(`d = ${dMetin}`, (W - g.measureText(`d = ${dMetin}`).width) / 2, H - 8);
+}
+
 // ---------- Panel ----------
 const say = (x, k = 3) => x.toLocaleString("tr-TR", { minimumFractionDigits: k, maximumFractionDigits: k });
 const m = (x, k = 3) => say(x, k) + " m";
@@ -352,13 +445,24 @@ function paneliGuncelle() {
   const kuzey = (l.enlem - durum.enlem) * DERECE * WGS.a;
   const dogu = (l.boylam - durum.boylam) * DERECE * WGS.a * Math.cos(fiRad);
   yaz("dKayma", `${m(Math.hypot(kuzey, dogu), 0)} (K ${say(kuzey, 0)}, D ${say(dogu, 0)})`);
+
+  const { F, S, l: sl } = enuNoktalari(WGS, durum.h, 1);
+  const fEnu = ecefdenEnu(F, durum.enlem, durum.boylam, durum.h, WGS);
+  const sEnu = ecefdenEnu(S, durum.enlem, durum.boylam, durum.h, WGS);
+  const k3m = v => v.map(x => say(x, 3)).join(" / ");
+  yaz("enuF", k3m(fEnu)); yaz("enuS", k3m(sEnu));
+  yaz("enuDusus", m(sEnu[2]));
+  yaz("enuYaklasik", m(-(durum.enu.d ** 2) / (2 * 6371000)));
+  yaz("enuLlh", `${der(sl.enlem, 6)}, ${der(sl.boylam, 6)}`);
+  kesitCiz(sEnu[2]);
 }
 
 function ciz() {
   temizle();
   if (durum.sekme === "ecef") ecefCiz();
   else if (durum.sekme === "llh") llhCiz();
-  else datumCiz();
+  else if (durum.sekme === "datum") datumCiz();
+  else enuCiz();
   paneliGuncelle();
 }
 
@@ -378,6 +482,8 @@ const esitleyiciler = [
   bagla("hK", "hS", () => durum.h, v => durum.h = Math.max(0, v)),
   bagla("abartK", "abartS", () => durum.basiklik, v => durum.basiklik = Math.max(1, Math.min(150, v))),
   ...["dx", "dy", "dz", "rx", "ry", "rz", "m"].map(a => bagla(a + "K", a + "S", () => durum.datum[a], v => durum.datum[a] = v)),
+  bagla("enuDK", "enuDS", () => durum.enu.d, v => durum.enu.d = Math.max(0, v)),
+  bagla("enuAK", "enuAS", () => durum.enu.yon, v => durum.enu.yon = ((v % 360) + 360) % 360),
 ];
 const hepsiniEsitle = () => esitleyiciler.forEach(f => f());
 
@@ -394,6 +500,11 @@ document.getElementById("sifirla").addEventListener("click", () => {
   durum.datum = { dx: 0, dy: 0, dz: 0, rx: 0, ry: 0, rz: 0, m: 0 };
   hepsiniEsitle(); ciz();
 });
+document.querySelectorAll("[data-mesafe]").forEach(b => b.addEventListener("click", () => {
+  durum.enu.d = Number(b.dataset.mesafe);
+  hepsiniEsitle(); kamerayiYerlestir("enu"); ciz();
+}));
+document.getElementById("enuDK").addEventListener("change", () => kamerayiYerlestir("enu"));
 document.getElementById("geoidSecim").addEventListener("change", e => { durum.geoid = e.target.checked; ciz(); });
 
 function sekmeAc(ad) {
@@ -413,6 +524,18 @@ function kamerayiYerlestir(ad) {
     const u = [Math.cos(la), Math.sin(la), 0], dogu = [-Math.sin(la), Math.cos(la), 0];
     kamera.position.copy(uc(topla(topla(carp(dogu, -4.8), carp(u, 0.6)), [0, 0, 1.3])));
     kontrol.target.copy(uc(topla(carp(u, 0.15), [0, 0, 0.3])));
+  } else if (ad === "enu") {
+    // Orijine yandan ve biraz yukarıdan bak; uzaklık d'ye göre ayarlanır
+    const el = gorselElipsoid();
+    const O = llhdenEcef(durum.enlem, durum.boylam, durum.h / WGS.a, el);
+    const [E, N, U] = enuMatrisi(durum.enlem, durum.boylam);
+    const a = durum.enu.yon * DERECE;
+    const yon = topla(carp(E, Math.sin(a)), carp(N, Math.cos(a)));
+    const yan = topla(carp(E, Math.cos(a)), carp(N, -Math.sin(a)));
+    const s = Math.max(0.3, durum.enu.d / WGS.a * 1.15);
+    const merkez = topla(O, carp(yon, s * 0.45));
+    kamera.position.copy(uc(topla(merkez, topla(carp(yan, -3.6 * s), carp(U, 1.6 * s)))));
+    kontrol.target.copy(uc(merkez));
   } else if (ad === "datum") {
     kamera.position.set(5.0, 2.4, 3.4);
     kontrol.target.set(0.3, 0.6, -0.2);
