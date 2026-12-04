@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beacon Konum Simülatörü</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sakin, mühendislik veri sayfası; ölçüm aracı gibi.
+   IDEA: masaüstü simülatörünün (aircraft/konum/uygulama.py) telefon karşılığı; aynı hesap.
+   PICTURE: harita tuvali: beacon direkleri, menzil çemberleri, drone, hesaplanan konum.
+   COLOUR and TYPE: kobalt başlık şeridi, beyaz zemin, siyah; Space Grotesk + Inter + mono rakamlar.
+   LAYOUT: geniş ekranda harita solda, panel sağda; 900px altında harita üstte, panel altta. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b1220,#e8ecf8);--mut:light-dark(#5a6478,#9aa3bb);
+--zone:light-dark(#eef2ff,#121833);--line:light-dark(#d6ddf0,#26304f);--cob:#1240e0;--ok:#1f9d63;--bad:#d1342f;--card:light-dark(#ffffff,#0f1428)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--cob);color:#fff;padding:14px max(3vw,16px)}
+header h1{font:600 clamp(22px,4vw,32px)/1.05 "Space Grotesk",sans-serif;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;font-size:14px;opacity:.85}
+main{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:0;align-items:start}
+.fig{position:sticky;top:0;height:calc(100vh - 90px);min-height:420px;background:var(--zone);touch-action:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+aside{padding:16px 20px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.durum{font:600 15px/1.3 Inter,sans-serif;color:#fff;padding:10px 12px;border-radius:6px;background:var(--bad)}
+.durum.ok{background:var(--ok)}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;font:13px/1.5 "JetBrains Mono",monospace;text-align:right;white-space:nowrap}
+dd.t{color:var(--bad);font-weight:600}
+h2{font:600 15px/1.2 "Space Grotesk",sans-serif;margin:0 0 6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:3px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-family:"JetBrains Mono",monospace;font-size:13px}
+tr.k td{color:var(--bad)}
+.ayar label{display:grid;grid-template-columns:minmax(0,1fr) 64px;align-items:center;gap:2px 10px;font-size:14px;margin-bottom:6px}
+.ayar output{font:13px "JetBrains Mono",monospace;text-align:right}
+input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--cob)}
+.ayar .kutu{display:flex;align-items:center;gap:10px;font-size:15px;min-height:40px}
+.ayar .kutu input{width:22px;height:22px;accent-color:var(--cob)}
+.btn{display:flex;gap:10px;flex-wrap:wrap}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--cob);background:var(--cob);color:#fff;cursor:pointer}
+button.ikincil{background:transparent;color:var(--ink);border-color:var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid #7da2ff;outline-offset:2px}
+.gps{background:#0e1b26;color:#e8eef2;border:3px solid var(--bad);border-radius:6px;padding:10px 12px}
+.gps.ok{border-color:var(--ok)}
+.gps h2{color:#fff;font-size:14px}
+.gps pre{margin:0;font:12.5px/1.5 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto}
+.not{font-size:13px;color:var(--mut);margin:0}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}aside{border-left:0;padding:16px max(3vw,16px)}.fig{position:relative;min-height:0;height:min(68vh,92vw)}}
+</style>
+</head>
+<body>
+<header>
+<h1>Beacon Konum Simülatörü</h1>
+<p>Drone'u parmağınla ya da fareyle sürükle. Konum 5 Hz'de, beacon mesafelerinden hesaplanır.</p>
+</header>
+<main>
+<div class="fig" id="fig"><canvas id="tuval" aria-label="Beacon haritası"></canvas></div>
+<aside>
+<div class="durum" id="durum">● KONUM YOK</div>
+<dl>
+<dt>Hesaplanan</dt><dd class="t" id="v-tahmin">–</dd>
+<dt>Gerçek</dt><dd id="v-gercek">–</dd>
+<dt>Hata yatay / dikey</dt><dd id="v-hata">–</dd>
+<dt>Beacon · HDOP · VDOP</dt><dd id="v-dop">–</dd>
+</dl>
+<div class="btn">
+<button id="b-rota">▶ Otomatik rota</button>
+<button class="ikincil" id="b-iz">İzi temizle</button>
+</div>
+<div class="gps" id="gps"><h2>→ Uçuş kartına: MAVLink GPS_INPUT (5 Hz)</h2><pre id="gps-metin"></pre></div>
+<div class="ayar">
+<h2>Ayarlar</h2>
+<label>İrtifa (m)<output id="o-irtifa"></output><input type="range" id="irtifa" min="5" max="400" step="5" value="60"></label>
+<label>Mesafe gürültüsü σ (m)<output id="o-sigma"></output><input type="range" id="sigma" min="0" max="5" step="0.1" value="1"></label>
+<label>Beacon menzili (m)<output id="o-menzil"></output><input type="range" id="menzil" min="300" max="3000" step="50" value="1500"></label>
+<label>Paket kaybı (%)<output id="o-kayip"></output><input type="range" id="kayip" min="0" max="60" step="5" value="0"></label>
+<label class="kutu"><input type="checkbox" id="baro"> Barometre irtifasını kullan</label>
+<label class="kutu"><input type="checkbox" id="cember" checked> Menzil çemberlerini göster</label>
+</div>
+<div><h2>Ölçülen mesafeler</h2><table><tbody id="tablo"></tbody></table></div>
+<p class="not">Hesap, <code>aircraft/konum/</code> içindeki Python modüllerinin JavaScript karşılığıdır: doğrusal ilk tahmin + Gauss-Newton en küçük kareler. En az 4 beacon gerekir; barometre açıksa 3 yeter. Klavyede ok tuşları / WASD de çalışır (Shift ile 100 m).</p>
+</aside>
+</main>
+<script>
+{
+const HZ = 5;
+const DUNYA = [-1400, 3000, -500, 2500];
+const ALAN = [0, 2000, 0, 2000];
+const ROTA = [[-900,400],[300,500],[1200,1500],[1700,900],[900,300],[500,1400],[2600,1800]];
+const BEACON = [["B01",100,100,6],["B02",1000,50,8],["B03",1900,150,5],["B04",550,700,10],["B05",1450,650,7],
+  ["B06",80,1250,9],["B07",1000,1150,4],["B08",1920,1300,6],["B09",500,1900,8],["B10",1500,1880,12]]
+  .map(([id,x,y,z]) => ({id,x,y,z}));
+const BUL = Object.fromEntries(BEACON.map(b => [b.id, b]));
+const ORIJIN = [41.0082, 28.9784, 85.0];
+
+const $ = id => document.getElementById(id);
+const ayar = id => +$(id).value;
+const randn = () => { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random()); };
+
+// --- küçük lineer cebir: normal denklemler (A^T A) x = A^T b ---
+function coz3(M, v) { // Gauss eleme, n x n
+  const n = v.length, A = M.map((r,i) => [...r, v[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c+1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    if (Math.abs(A[p][c]) < 1e-12) return null;
+    [A[c], A[p]] = [A[p], A[c]];
+    for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c]/A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f*A[c][k]; }
+  }
+  return A.map((r,i) => r[n]/r[i]);
+}
+function enKucukKareler(J, r) { // J: m x n, r: m
+  const n = J[0].length, N = Array.from({length:n}, () => Array(n).fill(0)), g = Array(n).fill(0);
+  J.forEach((row, i) => { for (let a = 0; a < n; a++) { g[a] += row[a]*r[i]; for (let b = 0; b < n; b++) N[a][b] += row[a]*row[b]; } });
+  return {x: coz3(N, g), N};
+}
+function ters3(N) {
+  const I = [[1,0,0],[0,1,0],[0,0,1]], s = I.map(e => coz3(N, e));
+  return s.some(c => !c) ? null : [[s[0][0],s[1][0],s[2][0]],[s[0][1],s[1][1],s[2][1]],[s[0][2],s[1][2],s[2][2]]];
+}
+
+// --- olcum.py ---
+function mesafeleriOlc(p, sigma, menzil) {
+  const o = [];
+  for (const b of BEACON) {
+    const d = Math.hypot(p[0]-b.x, p[1]-b.y, p[2]-b.z);
+    if (d <= menzil) o.push({id: b.id, mesafe: Math.max(0, d + sigma*randn())});
+  }
+  return o;
+}
+
+// --- cozucu.py ---
+function ilkTahmin(P, d, irtifa) {
+  let z0 = irtifa ?? P.reduce((s,p) => s+p[2], 0)/P.length + 50;
+  const A = [], b = [];
+  for (let i = 1; i < P.length; i++) {
+    A.push([2*(P[i][0]-P[0][0]), 2*(P[i][1]-P[0][1])]);
+    const k = p => p[0]**2 + p[1]**2 + p[2]**2;
+    b.push(d[0]**2 - d[i]**2 + k(P[i]) - k(P[0]) - 2*(P[i][2]-P[0][2])*z0);
+  }
+  const xy = enKucukKareler(A, b).x || [P[0][0], P[0][1]];
+  if (irtifa == null) {
+    z0 = P.reduce((s,p,i) => s + p[2] + Math.sqrt(Math.max(0, d[i]**2 - (p[0]-xy[0])**2 - (p[1]-xy[1])**2)), 0)/P.length;
+  }
+  return [xy[0], xy[1], z0];
+}
+function konumHesapla(olc, sigma, irtifa, onceki, maksIrtifa = 1000) {
+  const gerekli = irtifa != null ? 3 : 4, n = olc.length;
+  if (n < gerekli) return {basarili: false, n, neden: `${n} beacon var, en az ${gerekli} gerekli`};
+  const P = olc.map(o => { const b = BUL[o.id]; return [b.x, b.y, b.z]; });
+  const d = olc.map(o => o.mesafe);
+  const ag = Array(n).fill(1/sigma**2); if (irtifa != null) ag.push(1/0.5**2);
+  const W = ag.map(Math.sqrt);
+  const zmin = Math.min(...P.map(p => p[2])), zort = P.reduce((s,p) => s+p[2], 0)/n;
+  const jr = x => {
+    const J = [], r = [];
+    P.forEach((p, i) => { const f = [x[0]-p[0], x[1]-p[1], x[2]-p[2]], h = Math.max(Math.hypot(...f), 1e-6); J.push(f.map(v => v/h)); r.push(d[i]-h); });
+    if (irtifa != null) { J.push([0,0,1]); r.push(irtifa - x[2]); }
+    return {J, r};
+  };
+  const gn = x => {
+    let it = 0;
+    for (it = 1; it <= 20; it++) {
+      const {J, r} = jr(x), dx = enKucukKareler(J.map((row,i) => row.map(v => v*W[i])), r.map((v,i) => v*W[i])).x;
+      if (!dx) break;
+      x = x.map((v,i) => v + dx[i]);
+      if (Math.hypot(...dx) < 1e-4) break;
+    }
+    return [x, it];
+  };
+  const coz = x0 => {
+    let [x, it] = gn(x0);
+    if (irtifa == null && x[2] < zmin) { const [x2, i2] = gn([x[0], x[1], 2*zort - x[2]]); x = x2; it += i2; } // ayna çözüm
+    const {r} = jr(x);
+    return {x, it, maliyet: r.reduce((s,v,i) => s + ag[i]*v*v, 0)};
+  };
+  const bas = onceki ? [onceki, ilkTahmin(P, d, irtifa)] : [ilkTahmin(P, d, irtifa)];
+  const adaylar = bas.map(coz), gecerli = adaylar.filter(a => a.x[2] >= zmin && a.x[2] <= maksIrtifa);
+  if (!gecerli.length) return {basarili: false, n, neden: `yükseklik aralık dışı (z = ${adaylar[0].x[2].toFixed(0)} m)`};
+  const en = gecerli.reduce((a, b) => b.maliyet < a.maliyet ? b : a);
+  const {J, r} = jr(en.x);
+  const kov = ters3(enKucukKareler(J.map((row,i) => row.map(v => v*W[i])), r).N);
+  if (!kov) return {basarili: false, n, neden: "geometri tekil"};
+  const rms = Math.sqrt(r.slice(0, n).reduce((s,v) => s+v*v, 0)/n);
+  return {basarili: true, konum: en.x, n, hdop: Math.sqrt(kov[0][0]+kov[1][1])/sigma, vdop: Math.sqrt(kov[2][2])/sigma, rms};
+}
+
+// --- donusum.py ---
+function yereldenWgs84(x, y, z) {
+  const a = 6378137, f = 1/298.257223563, e2 = f*(2-f), s = Math.sin(ORIJIN[0]*Math.PI/180);
+  const rn = a/Math.sqrt(1-e2*s*s), rm = rn*(1-e2)/(1-e2*s*s);
+  return [ORIJIN[0] + y/rm*180/Math.PI, ORIJIN[1] + x/(rn*Math.cos(ORIJIN[0]*Math.PI/180))*180/Math.PI, ORIJIN[2] + z];
+}
+
+// --- durum ---
+const drone = [-900, 400, 60];
+let onceki = null, sonuc = null, olcumler = [], kayiplar = [], iz = [], rotaAdim = null;
+const gecmis = [];
+
+const tuval = $("tuval"), cx = tuval.getContext("2d"), fig = $("fig");
+let W = 0, H = 0;
+function olcek() {
+  const s = Math.min((W-24)/(DUNYA[1]-DUNYA[0]), (H-24)/(DUNYA[3]-DUNYA[2]));
+  return {s, ox: (W - s*(DUNYA[1]-DUNYA[0]))/2, oy: (H - s*(DUNYA[3]-DUNYA[2]))/2};
+}
+const ekrana = (x, y) => { const {s, ox, oy} = olcek(); return [ox + (x-DUNYA[0])*s, oy + (DUNYA[3]-y)*s]; };
+const dunyaya = (px, py) => { const {s, ox, oy} = olcek(); return [DUNYA[0] + (px-ox)/s, DUNYA[3] - (py-oy)/s]; };
+const sinirla = (v, a, b) => Math.min(b, Math.max(a, v));
+
+function boyutla() {
+  const dpr = window.devicePixelRatio || 1;
+  W = fig.clientWidth; H = fig.clientHeight;
+  tuval.width = W*dpr; tuval.height = H*dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ciz();
+}
+const ro = new ResizeObserver(boyutla); ro.observe(fig);
+
+const prob = document.createElement("i"); prob.hidden = true; document.body.appendChild(prob);
+function renk(ad) { prob.style.color = `var(${ad})`; return getComputedStyle(prob).color; } // light-dark() canvas'ta çözülmez
+
+function ciz() {
+  if (!W) return;
+  const {s} = olcek(), kucuk = W < 520, yazi = kucuk ? 10 : 12;
+  const ink = renk("--ink"), mut = renk("--mut"), line = renk("--line"), card = renk("--card");
+  const COB = "#1240e0", OK = "#1f9d63", BAD = "#d1342f";
+  cx.clearRect(0, 0, W, H);
+  cx.font = `${yazi}px Inter, sans-serif`; cx.lineWidth = 1;
+
+  // ızgara
+  cx.strokeStyle = line; cx.fillStyle = mut;
+  for (let x = DUNYA[0]; x <= DUNYA[1]; x += 500) {
+    const [a, b] = ekrana(x, DUNYA[2]), [, c] = ekrana(x, DUNYA[3]);
+    cx.beginPath(); cx.moveTo(a, b); cx.lineTo(a, c); cx.stroke();
+  }
+  for (let y = DUNYA[2]; y <= DUNYA[3]; y += 500) {
+    const [a, b] = ekrana(DUNYA[0], y), [c] = ekrana(DUNYA[1], y);
+    cx.beginPath(); cx.moveTo(a, b); cx.lineTo(c, b); cx.stroke();
+  }
+  // alan
+  const [ax, ay] = ekrana(ALAN[0], ALAN[3]), [bx, by] = ekrana(ALAN[1], ALAN[2]);
+  cx.fillStyle = card; cx.fillRect(ax, ay, bx-ax, by-ay);
+  cx.setLineDash([6, 4]); cx.strokeStyle = mut; cx.lineWidth = 1.5; cx.strokeRect(ax, ay, bx-ax, by-ay); cx.setLineDash([]);
+  cx.fillStyle = mut; cx.font = `600 ${yazi}px Inter, sans-serif`; cx.textBaseline = "bottom"; cx.fillText("Beacon alanı (2 × 2 km)", ax+4, ay-3);
+
+  // menzil çemberleri
+  if ($("cember").checked) {
+    cx.strokeStyle = "rgba(18,64,224,.22)"; cx.setLineDash([2, 4]); cx.lineWidth = 1;
+    for (const b of BEACON) { const [x, y] = ekrana(b.x, b.y); cx.beginPath(); cx.arc(x, y, ayar("menzil")*s, 0, 2*Math.PI); cx.stroke(); }
+    cx.setLineDash([]);
+  }
+  // hatlar
+  const [dx, dy] = ekrana(drone[0], drone[1]);
+  cx.textBaseline = "middle"; cx.textAlign = "center"; cx.font = `${yazi-1}px Inter, sans-serif`;
+  const hat = (id, rk, kesik, etiket) => {
+    const b = BUL[id], [x, y] = ekrana(b.x, b.y);
+    cx.strokeStyle = rk; cx.lineWidth = 1.5; cx.setLineDash(kesik ? [5, 5] : []);
+    cx.beginPath(); cx.moveTo(dx, dy); cx.lineTo(x, y); cx.stroke(); cx.setLineDash([]);
+    if (!kucuk || kesik) { cx.fillStyle = rk; cx.fillText(etiket, (dx+x)/2, (dy+y)/2 - 7); }
+  };
+  olcumler.forEach(o => hat(o.id, OK, false, `${o.mesafe.toFixed(0)} m`));
+  kayiplar.forEach(id => hat(id, BAD, true, "kayıp"));
+
+  // beacon'lar
+  cx.textAlign = "left"; cx.font = `600 ${yazi}px Inter, sans-serif`;
+  for (const b of BEACON) {
+    const [x, y] = ekrana(b.x, b.y), k = kucuk ? 0.75 : 1;
+    cx.fillStyle = COB; cx.strokeStyle = "#fff"; cx.lineWidth = 1.5;
+    cx.beginPath(); cx.moveTo(x, y-11*k); cx.lineTo(x-9*k, y+7*k); cx.lineTo(x+9*k, y+7*k); cx.closePath(); cx.fill(); cx.stroke();
+    cx.fillStyle = COB; cx.fillText(kucuk ? b.id : `${b.id} (${b.z} m)`, x+10*k, y-6*k);
+  }
+  // iz
+  cx.fillStyle = BAD;
+  for (const [x, y] of iz) { const [px, py] = ekrana(x, y); cx.fillRect(px-1.2, py-1.2, 2.4, 2.4); }
+  // drone
+  cx.fillStyle = ink; cx.strokeStyle = card; cx.lineWidth = 2.5;
+  cx.beginPath(); cx.arc(dx, dy, kucuk ? 8 : 9, 0, 2*Math.PI); cx.fill(); cx.stroke();
+  cx.textAlign = "center"; cx.fillText("drone (gerçek)", dx, dy-18);
+  // tahmin
+  if (sonuc?.basarili) {
+    const [tx, ty] = ekrana(sonuc.konum[0], sonuc.konum[1]);
+    cx.strokeStyle = BAD; cx.lineWidth = 3;
+    cx.beginPath(); cx.moveTo(tx-9, ty-9); cx.lineTo(tx+9, ty+9); cx.moveTo(tx-9, ty+9); cx.lineTo(tx+9, ty-9); cx.stroke();
+    cx.fillStyle = BAD; cx.fillText("hesaplanan", tx, ty+20);
+  }
+  // açıklama
+  cx.textAlign = "right"; cx.textBaseline = "top"; cx.fillStyle = mut; cx.font = `${yazi-1}px Inter, sans-serif`;
+  cx.fillText(kucuk ? "▲ beacon  ● gerçek  ✕ hesaplanan" : "▲ beacon direği   ● gerçek konum   ✕ hesaplanan   — duyulan   - - kayıp cevap", W-10, 8);
+}
+
+function gpsInput() {
+  if (!sonuc?.basarili) return {fix_type: 1, sat: olcumler.length};
+  const sigma = Math.max(ayar("sigma"), 0.05), etkin = Math.max(sigma, sonuc.rms || 0), carpan = sonuc.n < 4 ? 2 : 1;
+  const [lat, lon, alt] = yereldenWgs84(...sonuc.konum);
+  return {fix_type: 3, lat: Math.round(lat*1e7), lon: Math.round(lon*1e7), alt, hdop: sonuc.hdop, vdop: sonuc.vdop,
+    ha: sonuc.hdop*etkin*carpan, va: sonuc.vdop*etkin*carpan, sat: sonuc.n};
+}
+
+function panel() {
+  const f = v => v.toFixed(1).padStart(7);
+  $("v-gercek").textContent = `x${f(drone[0])} y${f(drone[1])} z${f(drone[2])}`;
+  const ok = !!sonuc?.basarili;
+  $("durum").className = "durum" + (ok ? " ok" : "");
+  $("durum").textContent = ok ? `● KONUM VAR (${sonuc.n} beacon)` : `● KONUM YOK — ${sonuc?.neden ?? ""}`;
+  if (ok) {
+    const k = sonuc.konum, e = k.map((v,i) => v - drone[i]);
+    $("v-tahmin").textContent = `x${f(k[0])} y${f(k[1])} z${f(k[2])}`;
+    $("v-hata").textContent = `${Math.hypot(e[0], e[1]).toFixed(2)} m / ${Math.abs(e[2]).toFixed(2)} m`;
+    $("v-dop").textContent = `${sonuc.n} · ${sonuc.hdop.toFixed(2)} · ${sonuc.vdop.toFixed(2)}`;
+  } else ["v-tahmin", "v-hata", "v-dop"].forEach(id => $(id).textContent = "–");
+
+  const satir = (a, b, k) => { const tr = document.createElement("tr"); if (k) tr.className = "k"; [a, b].forEach(t => { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }); return tr; };
+  const tb = $("tablo"); tb.replaceChildren(
+    ...[...olcumler].sort((a, b) => a.mesafe - b.mesafe).map(o => satir(o.id, `${o.mesafe.toFixed(1)} m`)),
+    ...kayiplar.map(id => satir(id, "kayıp", true)));
+  if (!tb.children.length) tb.appendChild(satir("Menzilde beacon yok", ""));
+
+  const g = gpsInput(), fix = g.fix_type === 3, p = s => s.padEnd(19);
+  let t = [`${p("fix_type")}${g.fix_type}  (${fix ? "3D fix" : "fix yok"})`];
+  t = t.concat(fix ? [`${p("lat")}${g.lat}`, `${p("lon")}${g.lon}`, `${p("alt")}${g.alt.toFixed(1)} m`,
+    `${p("hdop / vdop")}${g.hdop.toFixed(2)} / ${g.vdop.toFixed(2)}`, `${p("horiz_accuracy")}${g.ha.toFixed(2)} m`, `${p("vert_accuracy")}${g.va.toFixed(2)} m`]
+    : [`${p("lat / lon / alt")}(ignore_flags ile boş)`]);
+  t.push(`${p("satellites_visible")}${g.sat}  (beacon)`, "", `son 10 s: çevrimlerin %${(100*gecmis.filter(Boolean).length/Math.max(gecmis.length,1)).toFixed(0)}'inde konum`);
+  $("gps-metin").textContent = t.join("\n");
+  $("gps").className = "gps" + (fix ? " ok" : "");
+}
+
+function rotaDurdur() { rotaAdim = null; $("b-rota").textContent = "▶ Otomatik rota"; }
+
+function dongu() {
+  if (rotaAdim !== null) {
+    const h = ROTA[rotaAdim], fx = h[0]-drone[0], fy = h[1]-drone[1], uz = Math.hypot(fx, fy), adim = 25/HZ*4;
+    if (uz <= adim) { drone[0] = h[0]; drone[1] = h[1]; if (++rotaAdim >= ROTA.length) rotaDurdur(); }
+    else { drone[0] += fx/uz*adim; drone[1] += fy/uz*adim; }
+  }
+  drone[2] = ayar("irtifa");
+  const sigma = ayar("sigma"), pk = ayar("kayip")/100;
+  const menzilde = mesafeleriOlc(drone, sigma, ayar("menzil"));
+  olcumler = []; kayiplar = [];
+  for (const o of menzilde) (Math.random() >= pk ? olcumler.push(o) : kayiplar.push(o.id));
+  const irtifa = $("baro").checked ? drone[2] + 0.5*randn() : null;
+  sonuc = konumHesapla(olcumler, Math.max(sigma, 0.05), irtifa, onceki);
+  onceki = sonuc.basarili ? sonuc.konum : null;
+  gecmis.push(sonuc.basarili); if (gecmis.length > 10*HZ) gecmis.shift();
+  if (sonuc.basarili) { iz.push([sonuc.konum[0], sonuc.konum[1]]); if (iz.length > 600) iz.shift(); }
+  ciz(); panel();
+}
+setInterval(dongu, 1000/HZ);
+
+// --- olaylar ---
+let surukle = false;
+const tasi = e => {
+  const r = tuval.getBoundingClientRect(), [x, y] = dunyaya(e.clientX - r.left, e.clientY - r.top);
+  drone[0] = sinirla(x, DUNYA[0], DUNYA[1]); drone[1] = sinirla(y, DUNYA[2], DUNYA[3]); ciz();
+};
+tuval.addEventListener("pointerdown", e => { surukle = true; rotaDurdur(); tuval.setPointerCapture(e.pointerId); tasi(e); });
+tuval.addEventListener("pointermove", e => { if (surukle) tasi(e); });
+["pointerup", "pointercancel"].forEach(t => tuval.addEventListener(t, () => surukle = false));
+
+const yon = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,1], ArrowDown:[0,-1], a:[-1,0], d:[1,0], w:[0,1], s:[0,-1]};
+window.addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" && e.target.type === "range") return;
+  const v = yon[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!v) return;
+  e.preventDefault(); const a = e.shiftKey ? 100 : 25;
+  drone[0] = sinirla(drone[0] + v[0]*a, DUNYA[0], DUNYA[1]); drone[1] = sinirla(drone[1] + v[1]*a, DUNYA[2], DUNYA[3]); ciz();
+});
+
+$("b-rota").addEventListener("click", () => {
+  if (rotaAdim === null) { drone[0] = ROTA[0][0]; drone[1] = ROTA[0][1]; rotaAdim = 1; $("b-rota").textContent = "■ Durdur"; }
+  else rotaDurdur();
+});
+$("b-iz").addEventListener("click", () => { iz = []; ciz(); });
+const cikti = {irtifa: v => v, sigma: v => (+v).toFixed(1), menzil: v => v, kayip: v => v};
+for (const id in cikti) {
+  const g = () => $("o-" + id).textContent = cikti[id]($(id).value);
+  $(id).addEventListener("input", () => { g(); ciz(); }); g();
+}
+$("cember").addEventListener("change", ciz);
+new MutationObserver(ciz).observe(document.documentElement, {attributes: true, attributeFilter: ["data-theme"]});
+}
+</script>
+</body>
+</html>
