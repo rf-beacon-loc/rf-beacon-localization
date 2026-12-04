@@ -113,3 +113,29 @@ function temsiliGeoid(enlemDer, boylamDer) {
        + 30 * Math.cos(fi) * Math.sin(2 * la + 1)
        + 20 * Math.sin(4 * fi + 2 * la);
 }
+
+// ---------- Lokal ENU (doğu, kuzey, yukarı) ----------
+// Orijin (enlem0, boylam0, h0) noktasında yere teğet bir düzlem kurar.
+// R satırları orijindeki doğu, kuzey ve yukarı birim vektörlerinin ECEF karşılığıdır.
+function enuMatrisi(enlem0Der, boylam0Der) {
+  const fi = enlem0Der * DERECE, la = boylam0Der * DERECE;
+  const sf = Math.sin(fi), cf = Math.cos(fi), sl = Math.sin(la), cl = Math.cos(la);
+  return [
+    [-sl,      cl,       0],   // doğu
+    [-sf * cl, -sf * sl, cf],  // kuzey
+    [cf * cl,  cf * sl,  sf],  // yukarı
+  ];
+}
+
+// ECEF -> ENU:  [e n u] = R · (X - X0)
+function ecefdenEnu(X, enlem0, boylam0, h0, el) {
+  const X0 = llhdenEcef(enlem0, boylam0, h0, el);
+  return matrisCarp(enuMatrisi(enlem0, boylam0), [X[0] - X0[0], X[1] - X0[1], X[2] - X0[2]]);
+}
+
+// ENU -> ECEF:  X = X0 + Rᵀ · [e n u]   (R dik matris olduğu için tersi devriği)
+function enudenEcef(enu, enlem0, boylam0, h0, el) {
+  const X0 = llhdenEcef(enlem0, boylam0, h0, el);
+  const d = matrisCarp(devrik(enuMatrisi(enlem0, boylam0)), enu);
+  return [X0[0] + d[0], X0[1] + d[1], X0[2] + d[2]];
+}

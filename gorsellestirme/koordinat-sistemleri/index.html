@@ -4,53 +4,78 @@
 <meta charset="utf-8">
 <title>Koordinat Sistemleri</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0B1017; --panel: #121A24; --panel2: #18222E; --line: #263443;
-    --text: #E6EDF3; --muted: #8A9BAD; --accent: #F2A33A;
-    --x: #E5534B; --y: #3FB27F; --z: #4C9AE8; --mor: #B58CF0; --geoid: #5FD3C4;
+    --bg: #0A0B0D; --panel: #0F1114; --kart: #15171B; --derin: #0C0E11;
+    --cizgi: #22252B; --cizgi2: #2E323A;
+    --text: #ECEDEE; --muted: #8B9098; --soluk: #5F646C; --accent: #F5A524;
+    --x: #FF6B6B; --y: #4ADE80; --z: #60A5FA; --mor: #C084FC; --geoid: #2DD4BF;
+    --yazi: "Inter", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--yazi); overflow: hidden; -webkit-font-smoothing: antialiased; }
   #app { display: grid; grid-template-columns: 1fr 400px; height: 100vh; }
-  #sahne { position: relative; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #16253A 0%, #0B1017 70%); }
+
+  /* Sahne */
+  #sahne { position: relative; overflow: hidden; background: radial-gradient(1200px 800px at 42% 40%, #1B1D21 0%, #0A0B0D 62%); }
   #sahne canvas { display: block; }
   #etiketler { position: absolute; inset: 0; pointer-events: none; }
-  .etiket { position: absolute; transform: translate(-50%, -50%); font: 600 14px "Segoe UI", sans-serif; color: var(--text); text-shadow: 0 0 4px #000, 0 0 8px #000; white-space: nowrap; }
-  .etiket.kucuk { font-size: 12px; font-weight: 500; color: var(--muted); }
-  .etiket.buyuk { font-size: 17px; font-weight: 700; }
-  #sekmeler { position: absolute; left: 16px; top: 14px; display: flex; gap: 6px; }
-  #sekmeler button { background: rgba(24,34,46,.85); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 16px; font: 600 14px "Segoe UI", sans-serif; cursor: pointer; backdrop-filter: blur(4px); }
-  #sekmeler button.on { background: var(--accent); color: #1B1205; border-color: var(--accent); }
-  #ipucu { position: absolute; left: 16px; bottom: 12px; font-size: 12px; color: var(--muted); }
-  #aciklama { position: absolute; left: 16px; top: 62px; max-width: 420px; background: rgba(18,26,36,.82); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; line-height: 1.5; backdrop-filter: blur(4px); }
-  #aciklama b { color: var(--accent); }
-  #aciklama ul { margin: 4px 0 0; padding-left: 18px; }
-  #yan { background: var(--panel); border-left: 1px solid var(--line); padding: 14px 16px; overflow-y: auto; }
-  h1 { font-size: 20px; margin: 0 0 2px; }
-  .alt { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
-  .kart { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
-  .kart h2 { font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--accent); margin: 0 0 8px; }
-  .kaydirici { display: grid; grid-template-columns: 92px 1fr 96px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13.5px; }
-  .kaydirici input[type=range] { width: 100%; accent-color: var(--accent); }
-  .kaydirici input[type=number] { width: 100%; background: #0F1620; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; font: 13px Consolas, monospace; }
-  .dugmeler { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-  .dugme { background: #223040; color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 4px 9px; font-size: 12.5px; cursor: pointer; }
-  .dugme:hover { border-color: var(--accent); }
-  .deger { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; margin: 3px 0; }
-  .deger span:last-child { font-family: Consolas, monospace; }
-  .not { color: var(--muted); font-size: 12px; line-height: 1.45; margin-top: 6px; }
-  .formul { font-family: Consolas, "Cambria Math", monospace; font-size: 13px; line-height: 1.7; background: #0F1620; border-radius: 7px; padding: 6px 9px; }
+  .etiket { position: absolute; transform: translate(-50%, -50%); font: 600 13px var(--yazi); color: var(--text); text-shadow: 0 1px 2px #000, 0 0 10px rgba(0,0,0,.9); white-space: nowrap; letter-spacing: .01em; }
+  .etiket.kucuk { font-size: 11.5px; font-weight: 500; color: #B4B8BF; }
+  .etiket.buyuk { font-size: 16px; font-weight: 700; }
+
+  #sekmeler { position: absolute; left: 20px; top: 18px; display: flex; gap: 2px; padding: 4px; background: rgba(18,20,24,.72); border: 1px solid var(--cizgi2); border-radius: 12px; backdrop-filter: blur(12px); box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  #sekmeler button { background: transparent; color: var(--muted); border: 0; border-radius: 9px; padding: 8px 14px; font: 600 13px var(--yazi); cursor: pointer; transition: background .15s, color .15s; }
+  #sekmeler button:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  #sekmeler button.on { background: var(--text); color: #0A0B0D; }
+
+  #aciklama { position: absolute; left: 20px; top: 74px; max-width: 400px; background: rgba(16,18,21,.72); border: 1px solid var(--cizgi2); border-radius: 14px; padding: 12px 16px; font-size: 13px; line-height: 1.55; color: #D4D6D9; backdrop-filter: blur(12px); box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  #aciklama b { color: var(--text); font-weight: 600; }
+  #aciklama ul { margin: 6px 0 0; padding-left: 16px; }
+  #aciklama li { margin: 3px 0; }
+  #aciklama li::marker { color: var(--soluk); }
+  #ipucu { position: absolute; left: 20px; bottom: 16px; font-size: 11.5px; color: var(--soluk); }
+
+  /* Panel */
+  #yan { background: var(--panel); border-left: 1px solid var(--cizgi); padding: 22px 18px; overflow-y: auto; }
+  #yan::-webkit-scrollbar { width: 8px; } #yan::-webkit-scrollbar-thumb { background: var(--cizgi2); border-radius: 8px; }
+  h1 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; }
+  .alt { color: var(--soluk); font-size: 11.5px; line-height: 1.5; margin-bottom: 18px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px 14px 12px; margin-bottom: 12px; }
+  .kart h2 { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 12px; }
+  .kart h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  .kaydirici { display: grid; grid-template-columns: 96px 1fr 92px; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; color: #C9CCD0; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--cizgi2); border-radius: 4px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  .kaydirici input[type=number] { width: 100%; background: var(--derin); color: var(--text); border: 1px solid var(--cizgi2); border-radius: 8px; padding: 5px 8px; font: 12.5px var(--mono); outline: none; }
+  .kaydirici input[type=number]:focus { border-color: var(--accent); }
+
+  .dugmeler { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .dugme { background: transparent; color: #C9CCD0; border: 1px solid var(--cizgi2); border-radius: 999px; padding: 5px 12px; font: 500 12px var(--yazi); cursor: pointer; transition: border-color .15s, color .15s; }
+  .dugme:hover { border-color: var(--accent); color: var(--accent); }
+
+  .deger { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; margin: 5px 0; color: #C9CCD0; }
+  .deger span:last-child { font: 12.5px var(--mono); color: var(--text); text-align: right; }
+  .not { color: var(--muted); font-size: 11.5px; line-height: 1.55; margin-top: 8px; }
+  .not code { font: 11px var(--mono); background: var(--derin); padding: 1px 5px; border-radius: 4px; }
+  .formul { font: 12.5px/1.8 var(--mono); background: var(--derin); border: 1px solid var(--cizgi); border-radius: 10px; padding: 8px 11px; color: #E2E4E7; overflow-x: auto; }
   .vurgu { color: var(--accent); font-weight: 600; }
-  label.secim { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin-top: 6px; cursor: pointer; }
+  label.secim { display: flex; gap: 8px; align-items: center; font-size: 13px; margin-top: 10px; cursor: pointer; color: #C9CCD0; }
+  label.secim input { accent-color: var(--accent); }
+  #kesit { background: var(--derin) !important; border: 1px solid var(--cizgi); border-radius: 10px !important; }
   .renk-x { color: var(--x); } .renk-y { color: var(--y); } .renk-z { color: var(--z); }
   .renk-mor { color: var(--mor); } .renk-geoid { color: var(--geoid); }
   .gizli { display: none !important; }
   @media (max-width: 900px) {
     html, body { overflow: auto; }
     #app { grid-template-columns: 1fr; grid-template-rows: 70vh auto; height: auto; }
-    #yan { border-left: none; border-top: 1px solid var(--line); }
-    #aciklama { font-size: 12px; max-width: calc(100% - 32px); }
+    #yan { border-left: none; border-top: 1px solid var(--cizgi); }
+    #aciklama { font-size: 12px; max-width: calc(100% - 40px); }
   }
 </style>
 </head>
@@ -62,6 +87,7 @@
       <button data-git="ecef" class="on">ECEF (X, Y, Z)</button>
       <button data-git="llh">LLH (φ, λ, h)</button>
       <button data-git="datum">Datum (7 parametre)</button>
+      <button data-git="enu">ENU (lokal)</button>
     </div>
 
     <div id="aciklama">
@@ -91,6 +117,15 @@
           <li>Gerçek değerler çok küçük; çizimde kayma ×1/1000, dönme ×36000, ölçek ×20000 abartıldı. Sağdaki sayılar gerçek.</li>
         </ul>
       </div>
+      <div data-sekme="enu">
+        <b>ENU:</b> Lokal sistem. Orijin seçtiğin P noktası, eksenler orada yere teğet.
+        <ul>
+          <li><span class="renk-x">E</span> doğu, <span class="renk-y">N</span> kuzey, <span class="renk-z">U</span> yukarı (normal yönü). Birim metre.</li>
+          <li>E ve N, yere teğet bir <b>düzlem</b> kurar. Dünya ise altında kavis yapar.</li>
+          <li><span class="vurgu">F</span>: düzlemde d kadar giden nokta. <span class="renk-geoid">S</span>: onun altındaki gerçek yüzey. Aradaki fark düşüş ≈ d² / 2R.</li>
+          <li>Ölçek gerçek: düşüşü 3B'de görmek için d'yi yüzlerce km yap; küçük d için sağdaki kesite bak.</li>
+        </ul>
+      </div>
     </div>
 
     <div id="ipucu">Sol tuş: döndür · Sağ tuş: kaydır · Tekerlek: yakınlaştır</div>
@@ -100,8 +135,9 @@
     <h1>Koordinat Sistemleri</h1>
     <div class="alt">Kaynak: u-blox GPS Compendium (GPS-X-02007-D) bölüm 2.3 · Fixposition, Global and local coordinate systems</div>
 
-    <div class="kart" data-sekme="ecef llh datum">
+    <div class="kart" data-sekme="ecef llh datum enu">
       <h2>P noktası (WGS-84)</h2>
+      <div class="not" data-sekme="enu" style="margin:-4px 0 6px">ENU sekmesinde P, lokal sistemin orijinidir.</div>
       <div class="kaydirici"><span>Enlem φ (°)</span><input type="range" id="enlemK" min="-90" max="90" step="0.0001"><input type="number" id="enlemS" step="0.0001"></div>
       <div class="kaydirici"><span>Boylam λ (°)</span><input type="range" id="boylamK" min="-180" max="180" step="0.0001"><input type="number" id="boylamS" step="0.0001"></div>
       <div class="kaydirici"><span>Yükseklik h (m)</span><input type="range" id="hK" min="0" max="2000000" step="1"><input type="number" id="hS" step="1"></div>
@@ -195,12 +231,51 @@
       <div class="deger"><span class="vurgu">Yanlış datumla okursan kayma</span><span id="dKayma" class="vurgu"></span></div>
       <div class="not">Aynı fiziksel nokta, iki sistemde farklı sayılar. Yereldeki enlem/boylamı WGS-84 haritasında işaretlersen yukarıdaki kadar yanlış yere düşer (u-blox: "birkaç yüz metre").</div>
     </div>
+
+    <div class="kart" data-sekme="enu">
+      <h2>Lokal nokta</h2>
+      <div class="kaydirici"><span>Mesafe d (m)</span><input type="range" id="enuDK" min="0" max="3000000" step="1"><input type="number" id="enuDS" step="1"></div>
+      <div class="kaydirici"><span>Yön α (°)</span><input type="range" id="enuAK" min="0" max="360" step="0.1"><input type="number" id="enuAS" step="0.1"></div>
+      <div class="dugmeler">
+        <button class="dugme" data-mesafe="2000">2 km (saha)</button>
+        <button class="dugme" data-mesafe="10000">10 km</button>
+        <button class="dugme" data-mesafe="100000">100 km</button>
+        <button class="dugme" data-mesafe="1000000">1000 km</button>
+        <button class="dugme" data-mesafe="3000000">3000 km</button>
+      </div>
+      <div class="not">α kuzeyden saat yönünde ölçülür (0° kuzey, 90° doğu).</div>
+    </div>
+
+    <div class="kart" data-sekme="enu">
+      <h2>Düz dünya ile gerçek yüzey</h2>
+      <div class="deger"><span class="vurgu">F (düzlemde) e / n / u</span><span id="enuF"></span></div>
+      <div class="deger"><span class="renk-geoid">S (yüzeyde) e / n / u</span><span id="enuS"></span></div>
+      <div class="deger"><span class="vurgu">Düşüş (S'nin u'su)</span><span id="enuDusus" class="vurgu"></span></div>
+      <div class="deger"><span>Yaklaşık d² / 2R</span><span id="enuYaklasik"></span></div>
+      <div class="deger"><span>S'nin enlem, boylamı</span><span id="enuLlh"></span></div>
+      <canvas id="kesit" width="360" height="170" style="width:100%;margin-top:8px;background:#0F1620;border-radius:7px"></canvas>
+      <div class="not">Yandan kesit: düz çizgi teğet düzlem, eğri gerçek yüzey. Dikey eksen abartılı, oranı üstte yazıyor.</div>
+    </div>
+
+    <div class="kart" data-sekme="enu">
+      <h2>ECEF ↔ ENU</h2>
+      <div class="formul">ΔX = X − X₀ (X₀: orijinin ECEF'i)<br>e = −sin λ₀ ΔX + cos λ₀ ΔY<br>n = −sin φ₀ cos λ₀ ΔX − sin φ₀ sin λ₀ ΔY + cos φ₀ ΔZ<br>u = cos φ₀ cos λ₀ ΔX + cos φ₀ sin λ₀ ΔY + sin φ₀ ΔZ</div>
+      <div class="not">Kısaca [e n u] = R · ΔX. R dik bir matris (satırları birim ve birbirine dik), o yüzden tersi devriği: ΔX = Rᵀ · [e n u].</div>
+    </div>
+
+    <div class="kart" data-sekme="enu">
+      <h2>Lokal → global zinciri</h2>
+      <div class="formul">(e, n, u) → X = X₀ + Rᵀ·[e n u] → ECEF<br>ECEF → (17a–19a) → (φ, λ, h)</div>
+      <div class="not">Ters yön: (φ, λ, h) → 20a–22a → ECEF → R·(X − X₀) → ENU. Kısayollar (111320 gibi) bu zinciri atlayıp dünyayı düzlem sayar: 2 km'de dikeyde ~31 cm, yatayda 20 cm–3 m hata (Görev 1 tablosu).</div>
+    </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <script src="js/geodezi.js"></script>
+<script src="js/harita.js"></script>
 <script src="js/gorsel.js"></script>
 </body>
 </html>
