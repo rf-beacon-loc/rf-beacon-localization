@@ -8,21 +8,28 @@ const durum = {
 };
 
 const ORNEKLER = [
-  { ad: "Örnek 1", secili: "B3", ayar: {},
-    metin: "Konumdan teorik mesafe: hava aracı (300, 120, 62), B3 (250, 250, 2). r = √23 000 = 151,6575 m, ToF = r / c = 505,875 ns." },
-  { ad: "Örnek 2", secili: "B1", ayar: {},
-    metin: "Ölçümden mesafe: T_tur − T_cevap = 3,2546 µs → ÷2 → × c = 487,85 m. Adım adım listesinde T_tur'u gör." },
-  { ad: "Örnek 3a", secili: "B1", ayar: { sayac: "esp" },
-    metin: "ESP32 yazılım sayacı 1 µs adımla sayar: bir adım = 1000 ns ÷ 2 × 0,2998 ≈ 150 m. Hava aracını sürükle: ölçülen mesafe 150 m'lik basamaklarla zıplar." },
-  { ad: "Örnek 3b", secili: "B1", ayar: { sayac: "dw3000" },
-    metin: "DW3000 15,65 ps adımla sayar: bir adım = 0,01565 ns ÷ 2 × 0,2998 ≈ 2,3 mm. Donanım zaman damgası bu yüzden şart." },
-  { ad: "Örnek 4", secili: "B3", ayar: { antenNs: 10 },
-    metin: "Anten gecikmesi 10 ns: ölçülen mesafe hep ≈ 1,5 m UZUN. Gürültü ekleyip 'Yeni ölçüm'e bas: gürültü değişir, bu 1,5 m değişmez (sistematik hata)." },
-  { ad: "Örnek 5", secili: "B5", ayar: {},
-    metin: "Yüksekliği unutmak: B5 için 2B = 233,24 m, 3B = 240,83 m (fark 7,6 m). z'yi 202 m yap: fark ≈ 74 m olur. B3'e bak: yakın beacon'da fark daha büyük." },
-  { ad: "Saat kayması", secili: "B5", ayar: { ppmBeacon: 20 },
-    metin: "Beacon saati +20 ppm hızlı, T_cevap = 1 ms: beacon 20 ns erken cevap verir → mesafe ≈ 3 m KISA. T_cevap'ı küçült: hata da küçülür." },
+  { ad: "1 · Teorik mesafe", secili: "B3", ayar: {},
+    metin: "<b>Örnek 1 · Konumdan teorik mesafe.</b> Hava aracı (300, 120, 62), B3 (250, 250, 2). r = √23 000 = 151,6575 m, ToF = r / c = 505,875 ns." },
+  { ad: "2 · Süreden mesafe", secili: "B1", ayar: {},
+    metin: "<b>Örnek 2 · Ölçümden mesafe.</b> T_tur − T_cevap = 3,2546 µs → ÷2 → × c = 487,85 m. Alttaki akışta T_tur'u gör." },
+  { ad: "3a · esp_timer", secili: "B1", ayar: { sayac: "esp" },
+    metin: "<b>Örnek 3a · 1 µs sayaç.</b> Bir adım = 1000 ns ÷ 2 × 0,2998 ≈ 150 m. Hava aracını sürükle: ölçülen mesafe 150 m'lik basamaklarla zıplar." },
+  { ad: "3b · DW3000", secili: "B1", ayar: { sayac: "dw3000" },
+    metin: "<b>Örnek 3b · 15,65 ps sayaç.</b> Bir adım = 0,01565 ns ÷ 2 × 0,2998 ≈ 2,3 mm. Donanım zaman damgası bu yüzden şart." },
+  { ad: "4 · Anten gecikmesi", secili: "B3", ayar: { antenNs: 10 },
+    metin: "<b>Örnek 4 · Anten gecikmesi 10 ns.</b> Ölçülen mesafe hep ≈ 1,5 m UZUN. Gürültü ekleyip 'Yeni ölçüm'e bas: gürültü değişir, bu 1,5 m değişmez (sistematik hata)." },
+  { ad: "5 · Yükseklik", secili: "B5", ayar: {},
+    metin: "<b>Örnek 5 · Yüksekliği unutmak.</b> B5: 2B = 233,24 m, 3B = 240,83 m (fark 7,6 m). z'yi 202 m yap: fark ≈ 74 m. B3'e bak: yakın beacon'da fark daha büyük." },
+  { ad: "Ek · Saat kayması", secili: "B5", ayar: { ppmBeacon: 20 },
+    metin: "<b>Ek · Beacon saati +20 ppm.</b> T_cevap = 1 ms iken beacon 20 ns erken cevap verir → mesafe ≈ 3 m KISA. T_cevap'ı küçült: hata da küçülür." },
 ];
+
+const RENK = {
+  metin: "#ECEDEE", muted: "#8B9098", soluk: "#5F646C", cizgi: "#22252B", cizgi2: "#2E323A",
+  accent: "#F5A524", mavi: "#60A5FA", yesil: "#4ADE80", kirmizi: "#FF6B6B", mor: "#C084FC",
+};
+const YAZI = '"Inter", "Segoe UI", system-ui, sans-serif';
+const MONO = '"JetBrains Mono", Consolas, monospace';
 
 // ---------- yardımcılar ----------
 const $ = id => document.getElementById(id);
@@ -43,7 +50,6 @@ function ayarSn() {
   };
 }
 const gurultuSn = id => (durum.gurultu[id] || 0) * durum.ayar.gurultuNs * 1e-9;
-
 function gurultuCek() { for (const b of BEACONLAR) durum.gurultu[b.id] = normal(); }
 
 // ---------- kaydırıcı + sayı kutusu çiftleri ----------
@@ -78,92 +84,130 @@ $("yeniOlcum").addEventListener("click", () => { gurultuCek(); ciz(); });
 const VARSAYILAN_AYAR = { ...durum.ayar };
 ORNEKLER.forEach((o, i) => {
   const d = document.createElement("button");
+  d.className = "dugme";
   d.textContent = o.ad;
   d.addEventListener("click", () => {
     durum.ucak = { x: 300, y: 120, z: 62 };
     durum.ayar = { ...VARSAYILAN_AYAR, ...o.ayar };
     durum.secili = o.secili;
-    $("ornekAciklama").textContent = o.metin;
-    document.querySelectorAll("#ornekler button").forEach((b, j) => b.classList.toggle("secili", i === j));
+    $("aciklama").innerHTML = o.metin;
+    document.querySelectorAll("#ornekler .dugme").forEach((b, j) => b.classList.toggle("on", i === j));
     kontrolleriDoldur(); ciz();
   });
   $("ornekler").appendChild(d);
 });
 
-// ---------- harita ----------
-const harita = $("harita"), hg = harita.getContext("2d");
-const DUNYA = { xmin: -40, xmax: 540, ymin: -40, ymax: 540 };
-let olcek = 1, ox = 0, oy = 0;
-
+// ---------- tuval yardımcıları ----------
 function tuvalBoyutla(tuval) {
   const o = window.devicePixelRatio || 1, r = tuval.getBoundingClientRect();
   tuval.width = r.width * o; tuval.height = r.height * o;
-  const g = tuval.getContext("2d"); g.setTransform(o, 0, 0, o, 0, 0);
+  tuval.getContext("2d").setTransform(o, 0, 0, o, 0, 0);
   return r;
 }
+function hap(g, metin, x, y, { renk = RENK.metin, zemin = "rgba(12,14,17,.88)", kenar = RENK.cizgi2, font = `500 11.5px ${MONO}` } = {}) {
+  g.font = font;
+  const w = g.measureText(metin).width + 14, h = 20;
+  g.fillStyle = zemin; g.strokeStyle = kenar; g.lineWidth = 1;
+  g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, 10); g.fill(); g.stroke();
+  g.fillStyle = renk; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(metin, x, y + 0.5);
+  g.textBaseline = "alphabetic";
+}
+
+// ---------- harita ----------
+const harita = $("harita"), hg = harita.getContext("2d");
+const DUNYA = { xmin: -60, xmax: 560, ymin: -45, ymax: 575 };
+let olcek = 1, ox = 0, oy = 0;
 const ekrana = (x, y) => [ox + (x - DUNYA.xmin) * olcek, oy + (DUNYA.ymax - y) * olcek];
 const dunyaya = (px, py) => [(px - ox) / olcek + DUNYA.xmin, DUNYA.ymax - (py - oy) / olcek];
 
 function haritaCiz(sonuclar) {
   const r = tuvalBoyutla(harita), g = hg;
   olcek = Math.min(r.width / (DUNYA.xmax - DUNYA.xmin), r.height / (DUNYA.ymax - DUNYA.ymin));
-  ox = (r.width - (DUNYA.xmax - DUNYA.xmin) * olcek) / 2;
+  // geniş ekranda sahayı sola yasla: sağda açıklama kutusuna yer kalsın
+  ox = Math.min((r.width - (DUNYA.xmax - DUNYA.xmin) * olcek) / 2, 24);
   oy = (r.height - (DUNYA.ymax - DUNYA.ymin) * olcek) / 2;
   g.clearRect(0, 0, r.width, r.height);
 
-  // ızgara
-  g.font = "11px Segoe UI"; g.fillStyle = "#7C8A94"; g.textAlign = "center";
+  // saha zemini ve ızgara
+  const [x0, y0] = ekrana(0, 500), [x1, y1] = ekrana(500, 0);
+  g.fillStyle = "rgba(255,255,255,.015)"; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  g.lineWidth = 1;
   for (let v = 0; v <= 500; v += 50) {
-    g.strokeStyle = v % 250 === 0 ? "#CDD5DA" : "#E9EDEF";
+    g.strokeStyle = v % 250 === 0 ? RENK.cizgi2 : "rgba(255,255,255,.04)";
     g.beginPath(); g.moveTo(...ekrana(v, 0)); g.lineTo(...ekrana(v, 500)); g.stroke();
     g.beginPath(); g.moveTo(...ekrana(0, v)); g.lineTo(...ekrana(500, v)); g.stroke();
-    if (v % 100 === 0) {
-      g.fillText(v, ...ekrana(v, -14).map((p, i) => i ? p + 4 : p));
-      g.textAlign = "right"; g.fillText(v, ekrana(-8, v)[0], ekrana(-8, v)[1] + 4); g.textAlign = "center";
-    }
   }
-  g.fillText("x (doğu, m) →", ...ekrana(250, -30));
+  g.font = `400 10.5px ${MONO}`; g.fillStyle = RENK.soluk;
+  for (let v = 0; v <= 500; v += 100) {
+    g.textAlign = "center"; g.fillText(v, ekrana(v, 0)[0], ekrana(v, 0)[1] + 16);
+    g.textAlign = "right"; g.fillText(v, ekrana(0, v)[0] - 8, ekrana(0, v)[1] + 4);
+  }
+  g.font = `500 11px ${YAZI}`; g.textAlign = "center";
+  g.fillText("x · doğu (m) →", ekrana(250, 0)[0], ekrana(250, 0)[1] + 32);
 
+  const sec = BEACONLAR.find(b => b.id === durum.secili), ss = sonuclar[sec.id];
   const [ux, uy] = ekrana(durum.ucak.x, durum.ucak.y);
+
+  // seçili beacon: ölçülen mesafenin yere izdüşümü (yatay menzil çemberi)
+  const dz = durum.ucak.z - sec.z, yatay = Math.sqrt(Math.max(0, ss.olculenMesafe ** 2 - dz * dz));
+  const [sx, sy] = ekrana(sec.x, sec.y);
+  g.save(); g.beginPath(); g.rect(x0 - 40 * olcek, y0 - 40 * olcek, (x1 - x0) + 80 * olcek, (y1 - y0) + 80 * olcek); g.clip();
+  g.setLineDash([4, 6]); g.strokeStyle = "rgba(245,165,36,.35)"; g.lineWidth = 1.2;
+  g.beginPath(); g.arc(sx, sy, yatay * olcek, 0, 2 * Math.PI); g.stroke(); g.restore();
+  g.setLineDash([]);
+
   // mesafe çizgileri
   for (const b of BEACONLAR) {
-    const s = sonuclar[b.id], [bx, by] = ekrana(b.x, b.y), sec = b.id === durum.secili;
-    g.strokeStyle = sec ? "#2E9E6A" : "rgba(46,158,106,.45)"; g.lineWidth = sec ? 2.5 : 1.2;
+    if (b.id === sec.id) continue;
+    const [bx, by] = ekrana(b.x, b.y);
+    g.setLineDash([3, 5]); g.strokeStyle = "rgba(96,165,250,.35)"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(ux, uy); g.lineTo(bx, by); g.stroke();
-    const mx = (ux + bx) / 2, my = (uy + by) / 2;
-    g.font = (sec ? "bold " : "") + "12px Segoe UI"; g.textAlign = "center";
-    const yazi = f(s.olculenMesafe, 2) + " m";
-    const w = g.measureText(yazi).width + 8;
-    g.fillStyle = "rgba(255,255,255,.9)"; g.fillRect(mx - w / 2, my - 9, w, 17);
-    g.fillStyle = sec ? "#0B1F2A" : "#4A5A64"; g.fillText(yazi, mx, my + 4);
   }
+  g.setLineDash([]);
+  g.save(); g.shadowColor = "rgba(74,222,128,.55)"; g.shadowBlur = 12;
+  g.strokeStyle = RENK.yesil; g.lineWidth = 2.2;
+  g.beginPath(); g.moveTo(ux, uy); g.lineTo(sx, sy); g.stroke(); g.restore();
+
+  for (const b of BEACONLAR) {
+    const [bx, by] = ekrana(b.x, b.y), s = sonuclar[b.id], secili = b.id === sec.id;
+    hap(g, f(s.olculenMesafe, 2) + " m", (ux + bx) / 2, (uy + by) / 2,
+        secili ? { renk: "#0A0B0D", zemin: RENK.yesil, kenar: RENK.yesil, font: `600 12px ${MONO}` } : { renk: "#B4B8BF" });
+  }
+
   // beacon'lar
   for (const b of BEACONLAR) {
-    const [bx, by] = ekrana(b.x, b.y), sec = b.id === durum.secili;
-    g.fillStyle = sec ? "#E0901A" : "#1F6FB2";
-    g.fillRect(bx - 7, by - 7, 14, 14);
-    g.fillStyle = "#0B1F2A"; g.font = "bold 12px Segoe UI";
-    const sagda = b.x > 400;   // sağ kenardaki beacon'ların yazısı sola
+    const [bx, by] = ekrana(b.x, b.y), secili = b.id === sec.id, renk = secili ? RENK.accent : RENK.mavi;
+    g.save(); g.shadowColor = renk; g.shadowBlur = secili ? 18 : 10;
+    g.fillStyle = renk; g.beginPath(); g.roundRect(bx - 8, by - 8, 16, 16, 4); g.fill(); g.restore();
+    g.fillStyle = "#0A0B0D"; g.font = `700 9px ${YAZI}`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(b.id.slice(1), bx, by + 0.5); g.textBaseline = "alphabetic";
+    const sagda = b.x > 400, ustte = b.y > 400;
     g.textAlign = sagda ? "right" : "left";
-    g.fillText(`${b.id} (${b.x}, ${b.y}, ${b.z})`, bx + (sagda ? -10 : 10), by - 8);
+    g.font = `600 12px ${YAZI}`; g.fillStyle = secili ? RENK.accent : RENK.metin;
+    const lx = bx + (sagda ? -14 : 14), ly = by + (ustte ? 22 : -12);
+    g.fillText(b.id, lx, ly);
+    g.font = `400 10.5px ${MONO}`; g.fillStyle = RENK.muted;
+    g.fillText(`(${b.x}, ${b.y}, ${b.z})`, lx + (sagda ? -24 : 24), ly);
   }
+
   // hava aracı
-  g.fillStyle = "#0B1F2A"; g.beginPath(); g.arc(ux, uy, 8, 0, 2 * Math.PI); g.fill();
-  g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke();
-  g.font = "12px Segoe UI"; g.textAlign = "left"; g.fillStyle = "#0B1F2A";
-  g.fillText(`Hava aracı (${f(durum.ucak.x, 0)}, ${f(durum.ucak.y, 0)}, ${f(durum.ucak.z, 0)})`, ux + 12, uy + 18);
+  g.save(); g.shadowColor = "rgba(245,165,36,.8)"; g.shadowBlur = 16;
+  g.fillStyle = RENK.metin; g.beginPath(); g.arc(ux, uy, 7, 0, 2 * Math.PI); g.fill(); g.restore();
+  g.strokeStyle = RENK.accent; g.lineWidth = 3; g.beginPath(); g.arc(ux, uy, 9.5, 0, 2 * Math.PI); g.stroke();
+  hap(g, `✈  (${f(durum.ucak.x, 0)}, ${f(durum.ucak.y, 0)}, ${f(durum.ucak.z, 0)})`, ux, uy + 28,
+      { renk: RENK.metin, font: `500 11.5px ${MONO}` });
 }
 
 let surukleniyor = false;
 function fareKonumu(e) { const r = harita.getBoundingClientRect(); return dunyaya(e.clientX - r.left, e.clientY - r.top); }
 harita.addEventListener("mousedown", e => {
   const [x, y] = fareKonumu(e);
-  const yakin = BEACONLAR.find(b => Math.hypot(b.x - x, b.y - y) < 12 / olcek);
+  const yakin = BEACONLAR.find(b => Math.hypot(b.x - x, b.y - y) < 14 / olcek);
   if (yakin) { durum.secili = yakin.id; ciz(); return; }
-  surukleniyor = true; tasi(x, y);
+  surukleniyor = true; harita.classList.add("tutuldu"); tasi(x, y);
 });
 window.addEventListener("mousemove", e => { if (surukleniyor) tasi(...fareKonumu(e)); });
-window.addEventListener("mouseup", () => surukleniyor = false);
+window.addEventListener("mouseup", () => { surukleniyor = false; harita.classList.remove("tutuldu"); });
 function tasi(x, y) {
   durum.ucak.x = Math.round(Math.min(500, Math.max(0, x)));
   durum.ucak.y = Math.round(Math.min(500, Math.max(0, y)));
@@ -173,78 +217,94 @@ function tasi(x, y) {
 // ---------- zaman çizelgesi (ölçeksiz) ----------
 const zaman = $("zaman"), zg = zaman.getContext("2d");
 function ok(g, x1, y1, x2, y2, renk) {
+  g.save(); g.shadowColor = renk; g.shadowBlur = 8;
   g.strokeStyle = g.fillStyle = renk; g.lineWidth = 2;
   g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
   const a = Math.atan2(y2 - y1, x2 - x1);
   g.beginPath(); g.moveTo(x2, y2);
   g.lineTo(x2 - 10 * Math.cos(a - .4), y2 - 10 * Math.sin(a - .4));
-  g.lineTo(x2 - 10 * Math.cos(a + .4), y2 - 10 * Math.sin(a + .4)); g.fill();
+  g.lineTo(x2 - 10 * Math.cos(a + .4), y2 - 10 * Math.sin(a + .4)); g.fill(); g.restore();
 }
 function zamanCiz(s) {
   const r = tuvalBoyutla(zaman), g = zg, W = r.width, H = r.height;
   g.clearRect(0, 0, W, H);
-  const xA = 130, xB = W - 200, y0 = 34, yTof = 32, yBek = 70;
-  const y1 = y0 + yTof, y2 = y1 + yBek, y3 = y2 + yTof;
-  g.font = "bold 12px Segoe UI"; g.fillStyle = "#0B1F2A"; g.textAlign = "center";
-  g.fillText("Hava aracı", xA, 18); g.fillText(durum.secili + " (beacon)", xB, 18);
-  g.strokeStyle = "#CDD5DA"; g.lineWidth = 1;
-  for (const x of [xA, xB]) { g.beginPath(); g.moveTo(x, 24); g.lineTo(x, H - 12); g.stroke(); }
+  const xA = Math.max(190, W * 0.2), xB = W - Math.max(250, W * 0.26);
+  const y0 = 62, yTof = 30, yBek = 62, y1 = y0 + yTof, y2 = y1 + yBek, y3 = y2 + yTof;
 
-  ok(g, xA, y0, xB, y1, "#1F6FB2");
-  g.fillStyle = "#FFF1DB"; g.fillRect(xB - 7, y1, 14, yBek);
-  ok(g, xB, y2, xA, y3, "#2E9E6A");
+  g.font = `600 12px ${YAZI}`; g.textAlign = "center"; g.fillStyle = RENK.metin;
+  g.fillText("Hava aracı", xA, 46);
+  g.fillStyle = RENK.accent; g.fillText(`${durum.secili} · beacon`, xB, 46);
+  g.strokeStyle = RENK.cizgi2; g.lineWidth = 1;
+  for (const x of [xA, xB]) { g.beginPath(); g.moveTo(x, 52); g.lineTo(x, H - 36); g.stroke(); }
 
-  g.font = "12px Segoe UI"; g.textAlign = "center"; g.fillStyle = "#1F6FB2";
-  g.fillText(`sorgu, ToF = ${f(s.tof * 1e9, 3)} ns`, (xA + xB) / 2, y0 + 8);
-  g.fillStyle = "#2E9E6A"; g.fillText(`cevap, ToF = ${f(s.tof * 1e9, 3)} ns`, (xA + xB) / 2, y3 + 4);
+  ok(g, xA, y0, xB, y1, RENK.mavi);
+  g.fillStyle = "rgba(245,165,36,.18)"; g.strokeStyle = "rgba(245,165,36,.6)";
+  g.beginPath(); g.roundRect(xB - 6, y1, 12, yBek, 4); g.fill(); g.stroke();
+  ok(g, xB, y2, xA, y3, RENK.yesil);
+
+  hap(g, `sorgu · ToF ${f(s.tof * 1e9, 3)} ns`, (xA + xB) / 2, (y0 + y1) / 2 - 12, { renk: RENK.mavi });
+  hap(g, `cevap · ToF ${f(s.tof * 1e9, 3)} ns`, (xA + xB) / 2, (y2 + y3) / 2 + 12, { renk: RENK.yesil });
 
   // beacon tarafı: T_cevap
-  g.textAlign = "left"; g.fillStyle = "#8A5A00";
-  g.fillText(`T_cevap (bildirilen) = ${f(durum.ayar.tCevapUs, 3)} µs`, xB + 14, y1 + yBek / 2 - 6);
-  g.fillText(`gerçek bekleme = ${f(s.gercekBekleme * 1e6, 6)} µs`, xB + 14, y1 + yBek / 2 + 12);
+  g.textAlign = "left"; g.font = `500 11.5px ${YAZI}`; g.fillStyle = RENK.accent;
+  g.fillText("T_cevap (bildirilen)", xB + 16, y1 + yBek / 2 - 8);
+  g.font = `400 11.5px ${MONO}`; g.fillStyle = RENK.metin;
+  g.fillText(`${f(durum.ayar.tCevapUs, 3)} µs`, xB + 16, y1 + yBek / 2 + 8);
+  g.fillStyle = RENK.muted;
+  g.fillText(`gerçek ${f(s.gercekBekleme * 1e6, 6)} µs`, xB + 16, y1 + yBek / 2 + 24);
 
   // hava aracı tarafı: T_tur
-  g.strokeStyle = "#0B1F2A"; g.lineWidth = 1.5;
-  g.beginPath(); g.moveTo(xA - 12, y0); g.lineTo(xA - 18, y0); g.lineTo(xA - 18, y3); g.lineTo(xA - 12, y3); g.stroke();
-  g.textAlign = "right"; g.fillStyle = "#0B1F2A";
-  g.fillText("T_tur", xA - 24, (y0 + y3) / 2 - 6);
-  g.fillText(`${f(s.olculenTur * 1e6, 6)} µs`, xA - 24, (y0 + y3) / 2 + 10);
+  g.strokeStyle = RENK.metin; g.lineWidth = 1.5;
+  g.beginPath(); g.moveTo(xA - 10, y0); g.lineTo(xA - 18, y0); g.lineTo(xA - 18, y3); g.lineTo(xA - 10, y3); g.stroke();
+  g.textAlign = "right"; g.font = `600 12px ${YAZI}`; g.fillStyle = RENK.metin;
+  g.fillText("T_tur (ölçülen)", xA - 26, (y0 + y3) / 2 - 4);
+  g.font = `500 12px ${MONO}`; g.fillStyle = RENK.yesil;
+  g.fillText(`${f(s.olculenTur * 1e6, 6)} µs`, xA - 26, (y0 + y3) / 2 + 13);
 
-  g.textAlign = "left"; g.fillStyle = "#7C8A94"; g.font = "11px Segoe UI";
-  g.fillText("Ölçeksiz: gerçekte ToF, T_cevap'ın binde biri kadardır.", 12, H - 10);
-  g.textAlign = "right"; g.fillStyle = "#0B1F2A"; g.font = "12px Segoe UI";
-  g.fillText("T_tur = 2·ToF + T_cevap   →   d = c · (T_tur − T_cevap) / 2", W - 12, H - 10);
+  g.textAlign = "right"; g.font = `500 12px ${MONO}`; g.fillStyle = "#C9CCD0";
+  g.fillText("T_tur = 2·ToF + T_cevap   →   d = c · (T_tur − T_cevap) / 2", W - 16, H - 14);
+  g.textAlign = "left"; g.font = `400 11px ${YAZI}`; g.fillStyle = RENK.soluk;
+  if (W > 900) g.fillText("Gerçekte ToF, T_cevap'ın binde biri kadardır.", 14, H - 14);   // dar ekranda formülle çakışmasın
 }
 
 // ---------- panel ----------
 function paneliGuncelle(sonuclar) {
   $("tablo").innerHTML = BEACONLAR.map(b => {
     const s = sonuclar[b.id], d2 = mesafe2B(durum.ucak, b);
-    const renk = Math.abs(s.hata) >= 0.005 ? "color:#D1342F" : "";
+    const sinif = Math.abs(s.hata) >= 0.005 ? "kotu" : "iyi";
     return `<tr data-id="${b.id}" class="${b.id === durum.secili ? "secili" : ""}">
-      <td><b>${b.id}</b></td><td class="mono">${f(s.r, 4)}</td><td class="mono">${f(d2, 2)}</td>
-      <td class="mono">${f(s.tof * 1e9, 3)}</td><td class="mono">${f(s.olculenMesafe, 4)}</td>
-      <td class="mono" style="${renk}">${isaretli(s.hata, 3)}</td></tr>`;
+      <td>${b.id}</td><td>${f(s.r, 3)}</td><td>${f(d2, 2)}</td>
+      <td>${f(s.tof * 1e9, 1)}</td><td>${f(s.olculenMesafe, 3)}</td>
+      <td class="${sinif}">${isaretli(s.hata, 3)}</td></tr>`;
   }).join("");
   document.querySelectorAll("#tablo tr").forEach(tr => tr.addEventListener("click", () => { durum.secili = tr.dataset.id; ciz(); }));
 
   const b = BEACONLAR.find(x => x.id === durum.secili), s = sonuclar[b.id], u = durum.ucak;
   const dx = u.x - b.x, dy = u.y - b.y, dz = u.z - b.z;
-  const farkNs = s.fark * 1e9, yarimNs = farkNs / 2;
-  $("adimBaslik").textContent = `Adım adım: ${b.id}`;
+  const farkNs = s.fark * 1e9, yarimNs = farkNs / 2, d2 = mesafe2B(u, b);
+  $("adimBaslik").textContent = `Adım adım · ${b.id}`;
   $("adimlar").innerHTML = `
-    <li>Gerçek mesafe: <span class="mono">r = √(${kare(dx)} + ${kare(dy)} + ${kare(dz)}) = √${f(dx*dx+dy*dy+dz*dz,0)} = ${f(s.r,4)} m</span></li>
-    <li>Uçuş süresi: <span class="mono">ToF = r / c = ${f(s.tof*1e9,3)} ns</span> (kontrol: ${f(s.r,1)} ÷ 0,3 ≈ ${f(s.r/0.3,0)} ns)</li>
-    <li>Hava aracının ölçtüğü: <span class="mono">T_tur = ${f(s.olculenTur*1e6,6)} µs</span></li>
-    <li>Fark: <span class="mono">T_tur − T_cevap = ${f(farkNs,3)} ns</span></li>
-    <li>Tek yön: <span class="mono">${f(farkNs,3)} ÷ 2 = ${f(yarimNs,3)} ns</span></li>
-    <li>Mesafe: <span class="mono">${f(yarimNs,3)} ns × 0,299792 m/ns = ${f(s.olculenMesafe,4)} m</span></li>
-    <li>2B mesafe (z unutulursa): <span class="mono">√(${kare(dx)} + ${kare(dy)}) = ${f(mesafe2B(u,b),2)} m</span>, fark ${f(s.r - mesafe2B(u,b),2)} m</li>`;
+    <li><div>Gerçek mesafe<span class="f">r = √(${kare(dx)} + ${kare(dy)} + ${kare(dz)}) = √${f(dx*dx+dy*dy+dz*dz,0)} = ${f(s.r,4)} m</span></div></li>
+    <li><div>Uçuş süresi (kontrol: ${f(s.r,1)} ÷ 0,3 ≈ ${f(s.r/0.3,0)} ns)<span class="f">ToF = r / c = ${f(s.tof*1e9,3)} ns</span></div></li>
+    <li><div>Hava aracının ölçtüğü<span class="f">T_tur = ${f(s.olculenTur*1e6,6)} µs</span></div></li>
+    <li><div>Fark<span class="f">T_tur − T_cevap = ${f(farkNs,3)} ns</span></div></li>
+    <li><div>Tek yön (÷2, bir kez)<span class="f">${f(farkNs,3)} ÷ 2 = ${f(yarimNs,3)} ns</span></div></li>
+    <li><div>Mesafe<span class="f">${f(yarimNs,3)} ns × 0,299792 m/ns = ${f(s.olculenMesafe,4)} m</span></div></li>
+    <li><div>z unutulursa (2B), fark ${f(s.r - d2,2)} m<span class="f">√(${kare(dx)} + ${kare(dy)}) = ${f(d2,2)} m</span></div></li>`;
 
   const p = hataPaylari(u, b, ayarSn(), gurultuSn(b.id));
-  $("paylar").innerHTML = `Toplam hata: <b>${isaretli(s.hata,4)} m</b><br>
-    <span style="color:#5B6B75">Tek başına payları →</span>
-    saat kayması ${isaretli(p.saat,3)} · anten ${isaretli(p.anten,3)} · sayaç adımı ${isaretli(p.sayac,3)} · gürültü ${isaretli(p.gurultu,3)} m`;
+  const satir = (ad, v, renk) => {
+    const oran = Math.min(1, Math.abs(v) / 5) * 50;   // ±5 m = yarım genişlik
+    const sol = v < 0 ? 50 - oran : 50;
+    return `<div class="pay"><span>${ad}</span><div class="cubuk"><div class="dolgu" style="left:${sol}%;width:${oran}%;background:${renk}"></div></div><span>${isaretli(v,3)} m</span></div>`;
+  };
+  const toplamRenk = Math.abs(s.hata) >= 0.005 ? RENK.kirmizi : RENK.yesil;
+  $("paylar").innerHTML = `
+    <div class="toplam"><span>Toplam hata · ${b.id}</span><span style="color:${toplamRenk}">${isaretli(s.hata,4)} m</span></div>
+    ${satir("Saat kayması", p.saat, RENK.mor)}
+    ${satir("Anten gecikmesi", p.anten, RENK.accent)}
+    ${satir("Sayaç adımı", p.sayac, RENK.mavi)}
+    ${satir("Gürültü", p.gurultu, RENK.muted)}`;
 }
 
 function ciz() {
@@ -256,6 +316,7 @@ function ciz() {
 }
 
 window.addEventListener("resize", ciz);
+if (document.fonts) document.fonts.ready.then(ciz);   // yazı tipi gelince yeniden çiz
 gurultuCek();
 kontrolleriDoldur();
 ciz();

@@ -5,11 +5,11 @@ Hafta 11 görev 2 (beacon'larla haberleşme sonrası her beacon'a olan mesafenin
 Konum hesabı (multilaterasyon) burada yok; o, `aircraft/konum/` simülatöründe. Bu simülasyon yalnızca tek tek mesafelerin nasıl ölçüldüğüne odaklanır.
 
 ## Açma
-`index.html` dosyasını tarayıcıda çift tıklayarak açın. Kurulum ve internet gerekmez.
+`index.html` dosyasını tarayıcıda çift tıklayarak açın. Kurulum gerekmez. Yazı tipleri (Inter, JetBrains Mono) internetten gelir; bağlantı yoksa sistem yazı tipiyle çalışır.
 
 ## Kullanım
 - **Görev 2 örnekleri:** her düğme bir çözümlü örneği açar (ayarları ve seçili beacon'ı kurar, kısa açıklama gösterir).
-- **Harita:** hava aracını fareyle sürükle; beacon'a tıklayınca seçilir. Çizgilerin üstünde ölçülen mesafe yazar.
+- **Harita:** hava aracını fareyle sürükle; beacon'a tıklayınca seçilir. Çizgilerin üstünde ölçülen mesafe yazar; seçili beacon'ın etrafındaki kesikli çember ölçülen mesafenin yere izdüşümüdür (hava aracı bu çemberin üstünde olmalı).
 - **Zaman çizelgesi (alt):** seçili beacon için sorgu → bekleme → cevap akışı ve T_tur (ölçeksiz).
 - **Tablo:** beacon başına gerçek 3B mesafe, 2B mesafe (z unutulursa), ToF, ölçülen mesafe, hata.
 - **Adım adım:** seçili beacon için hesabın her adımı ve her hata kaynağının tek başına payı.

@@ -4,80 +4,152 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TWR Mesafe Simülatörü</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --zemin: #F5F7F8; --panel: #FFFFFF; --cizgi: #E3E8EB; --yazi: #0B1F2A; --soluk: #5B6B75;
-    --beacon: #1F6FB2; --hat: #2E9E6A; --hata: #D1342F; --vurgu: #E0901A;
+    --bg: #0A0B0D; --panel: #0F1114; --kart: #15171B; --derin: #0C0E11;
+    --cizgi: #22252B; --cizgi2: #2E323A;
+    --text: #ECEDEE; --muted: #8B9098; --soluk: #5F646C; --accent: #F5A524;
+    --mavi: #60A5FA; --yesil: #4ADE80; --kirmizi: #FF6B6B; --mor: #C084FC;
+    --yazi: "Inter", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: var(--yazi); background: var(--zemin); display: flex; height: 100vh; }
-  #sol { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 12px; gap: 10px; }
-  #harita { flex: 1; min-height: 300px; background: var(--panel); border: 1px solid var(--cizgi); border-radius: 8px; cursor: crosshair; }
-  #zaman { height: 210px; background: var(--panel); border: 1px solid var(--cizgi); border-radius: 8px; }
-  #panel { width: 460px; background: var(--panel); border-left: 1px solid var(--cizgi); overflow-y: auto; padding: 14px 18px 24px; }
-  h1 { font-size: 18px; margin: 0; }
-  .alt { color: var(--soluk); font-size: 12.5px; margin: 2px 0 10px; }
-  h2 { font-size: 13px; margin: 16px 0 6px; text-transform: uppercase; letter-spacing: .04em; color: var(--soluk); }
-  .ornekler { display: flex; flex-wrap: wrap; gap: 6px; }
-  button { font: inherit; font-size: 12.5px; border: 1px solid var(--cizgi); background: #F7F9FA; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-  button:hover { border-color: var(--beacon); }
-  button.secili { background: var(--beacon); color: #fff; border-color: var(--beacon); }
-  .satir { display: grid; grid-template-columns: 170px 1fr 76px; align-items: center; gap: 8px; font-size: 13px; margin: 3px 0; }
-  .satir input[type=number] { width: 76px; font: inherit; padding: 2px 4px; }
-  .satir select { grid-column: 2 / 4; font: inherit; }
-  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th, td { padding: 3px 5px; border-bottom: 1px solid var(--cizgi); text-align: right; white-space: nowrap; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--yazi); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  #app { display: grid; grid-template-columns: 1fr 430px; height: 100vh; }
+
+  /* Sahne */
+  #sahne { position: relative; display: grid; grid-template-rows: 1fr 230px; gap: 14px; padding: 16px; min-width: 0;
+           background: radial-gradient(1100px 700px at 40% 35%, #1B1D21 0%, #0A0B0D 65%); }
+  .cerceve { position: relative; min-height: 0; background: rgba(15,17,20,.55); border: 1px solid var(--cizgi); border-radius: 16px; overflow: hidden; }
+  .cerceve canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  #harita { cursor: grab; } #harita.tutuldu { cursor: grabbing; }
+  .rozet { position: absolute; left: 14px; top: 12px; font: 600 11px var(--yazi); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .rozet::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  #aciklama { position: absolute; right: 14px; top: 12px; max-width: 300px; background: rgba(16,18,21,.78); border: 1px solid var(--cizgi2); border-radius: 14px; padding: 11px 14px; font-size: 12.5px; line-height: 1.55; color: #D4D6D9; backdrop-filter: blur(12px); box-shadow: 0 8px 30px rgba(0,0,0,.35); }
+  #aciklama b { color: var(--accent); font-weight: 600; }
+  #ipucu { position: absolute; left: 14px; bottom: 10px; font-size: 11.5px; color: var(--soluk); pointer-events: none; }
+
+  /* Panel */
+  #yan { background: var(--panel); border-left: 1px solid var(--cizgi); padding: 22px 18px; overflow-y: auto; }
+  #yan::-webkit-scrollbar { width: 8px; } #yan::-webkit-scrollbar-thumb { background: var(--cizgi2); border-radius: 8px; }
+  h1 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; }
+  .alt { color: var(--soluk); font-size: 11.5px; line-height: 1.5; margin-bottom: 18px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px 14px 12px; margin-bottom: 12px; }
+  .kart h2 { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 12px; }
+  .kart h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  .dugmeler { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dugme { background: transparent; color: #C9CCD0; border: 1px solid var(--cizgi2); border-radius: 999px; padding: 5px 12px; font: 500 12px var(--yazi); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+  .dugme:hover { border-color: var(--accent); color: var(--accent); }
+  .dugme.on, .dugme.on:hover { background: var(--accent); border-color: var(--accent); color: #0A0B0D; font-weight: 600; }
+
+  .kaydirici { display: grid; grid-template-columns: 156px 1fr 74px; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; color: #C9CCD0; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--cizgi2); border-radius: 4px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  .kaydirici input[type=number], select { width: 100%; background: var(--derin); color: var(--text); border: 1px solid var(--cizgi2); border-radius: 8px; padding: 5px 8px; font: 12.5px var(--mono); outline: none; }
+  .kaydirici input[type=number]:focus, select:focus { border-color: var(--accent); }
+  .kaydirici select { grid-column: 2 / 4; font-family: var(--yazi); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 6px 5px; border-bottom: 1px solid var(--cizgi); text-align: right; white-space: nowrap; }
   th:first-child, td:first-child { text-align: left; }
-  th { color: var(--soluk); font-weight: 600; }
-  tbody tr { cursor: pointer; }
-  tbody tr.secili { background: #EAF2FA; }
-  .mono { font-family: Consolas, monospace; }
-  ol.adimlar { margin: 4px 0; padding-left: 20px; font-size: 13px; line-height: 1.55; }
-  ol.adimlar .mono { background: #F3F5F6; padding: 0 4px; border-radius: 3px; }
-  .not { font-size: 12px; color: var(--soluk); margin-top: 6px; }
-  .kutu { border: 1px solid var(--cizgi); border-radius: 6px; padding: 6px 10px; margin-top: 6px; font-size: 13px; }
-  .kutu b { color: var(--hata); }
-  .ornek-aciklama { background: #FFF7EA; border: 1px solid #F1D9AE; border-radius: 6px; padding: 6px 10px; font-size: 12.5px; margin-top: 8px; }
+  th { color: var(--soluk); font-weight: 600; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; }
+  td { font-family: var(--mono); color: #D4D6D9; }
+  td:first-child { font-family: var(--yazi); font-weight: 600; color: var(--text); }
+  tbody tr { cursor: pointer; transition: background .12s; }
+  tbody tr:hover { background: rgba(255,255,255,.03); }
+  tbody tr.secili { background: rgba(245,165,36,.09); }
+  tbody tr.secili td:first-child { color: var(--accent); }
+  td.iyi { color: var(--yesil); } td.kotu { color: var(--kirmizi); }
+
+  .adimlar { list-style: none; counter-reset: a; margin: 0; padding: 0; }
+  .adimlar li { counter-increment: a; display: grid; grid-template-columns: 22px 1fr; gap: 8px; margin: 0 0 8px; font-size: 12.5px; color: #C9CCD0; line-height: 1.45; }
+  .adimlar li::before { content: counter(a); width: 20px; height: 20px; border-radius: 50%; background: var(--derin); border: 1px solid var(--cizgi2); color: var(--muted); font: 600 11px var(--yazi); display: grid; place-items: center; }
+  .adimlar .f { display: block; margin-top: 3px; font: 12px var(--mono); color: var(--text); background: var(--derin); border: 1px solid var(--cizgi); border-radius: 8px; padding: 4px 8px; overflow-x: auto; white-space: nowrap; }
+
+  .toplam { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: #C9CCD0; margin-bottom: 10px; }
+  .toplam span:last-child { font: 600 18px var(--mono); }
+  .pay { display: grid; grid-template-columns: 112px 1fr 74px; align-items: center; gap: 10px; margin: 7px 0; font-size: 12.5px; color: #C9CCD0; }
+  .pay .cubuk { position: relative; height: 6px; background: var(--derin); border-radius: 6px; }
+  .pay .cubuk::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--cizgi2); }
+  .pay .dolgu { position: absolute; top: 0; height: 100%; border-radius: 6px; }
+  .pay span:last-child { font: 12px var(--mono); text-align: right; color: var(--text); }
+  .not { color: var(--muted); font-size: 11.5px; line-height: 1.55; margin-top: 8px; }
+  .not code, .not .f { font: 11px var(--mono); background: var(--derin); padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 1000px) {
+    html, body { overflow: auto; }
+    #app { grid-template-columns: 1fr; height: auto; }
+    #sahne { grid-template-rows: 70vh 230px; }
+    #yan { border-left: none; border-top: 1px solid var(--cizgi); }
+  }
 </style>
 </head>
 <body>
-<div id="sol">
-  <canvas id="harita"></canvas>
-  <canvas id="zaman"></canvas>
-</div>
+<div id="app">
+  <div id="sahne">
+    <div class="cerceve">
+      <canvas id="harita"></canvas>
+      <div class="rozet">Saha · üstten görünüm (yerel ENU, m)</div>
+      <div id="aciklama">Bir <b>Görev 2 örneği</b> seç ya da hava aracını sürükleyip ayarlarla oyna.</div>
+      <div id="ipucu">Hava aracını sürükle · Beacon'a tıkla: seç</div>
+    </div>
+    <div class="cerceve">
+      <canvas id="zaman"></canvas>
+      <div class="rozet">Ölçüm akışı · ölçeksiz</div>
+    </div>
+  </div>
 
-<div id="panel">
-  <h1>TWR Mesafe Simülatörü</h1>
-  <div class="alt">Hava aracını haritada sürükle; beacon'a ya da tablodaki satıra tıklayarak seç. Hafta 11, Görev 2.</div>
+  <div id="yan">
+    <h1>TWR Mesafe Simülatörü</h1>
+    <div class="alt">Hafta 11, Görev 2 · Her beacon'a olan mesafe, gidiş-dönüş süresinden: d = c · (T_tur − T_cevap) / 2</div>
 
-  <h2>Görev 2 örnekleri</h2>
-  <div class="ornekler" id="ornekler"></div>
-  <div class="ornek-aciklama" id="ornekAciklama">Bir örnek seç ya da ayarlarla serbestçe oyna.</div>
+    <div class="kart">
+      <h2>Görev 2 örnekleri</h2>
+      <div class="dugmeler" id="ornekler"></div>
+    </div>
 
-  <h2>Hava aracı (yerel ENU, m)</h2>
-  <div class="satir"><label>x (doğu)</label><input type="range" id="ux" min="0" max="500" step="1"><input type="number" id="uxS" step="1"></div>
-  <div class="satir"><label>y (kuzey)</label><input type="range" id="uy" min="0" max="500" step="1"><input type="number" id="uyS" step="1"></div>
-  <div class="satir"><label>z (yükseklik)</label><input type="range" id="uz" min="0" max="300" step="1"><input type="number" id="uzS" step="1"></div>
+    <div class="kart">
+      <h2>Hava aracı</h2>
+      <div class="kaydirici"><span>x · doğu (m)</span><input type="range" id="ux" min="0" max="500" step="1"><input type="number" id="uxS" step="1"></div>
+      <div class="kaydirici"><span>y · kuzey (m)</span><input type="range" id="uy" min="0" max="500" step="1"><input type="number" id="uyS" step="1"></div>
+      <div class="kaydirici"><span>z · yükseklik (m)</span><input type="range" id="uz" min="0" max="300" step="1"><input type="number" id="uzS" step="1"></div>
+    </div>
 
-  <h2>Ölçüm ayarları</h2>
-  <div class="satir"><label>T_cevap (µs)</label><input type="range" id="tc" min="10" max="2000" step="10"><input type="number" id="tcS" step="10"></div>
-  <div class="satir"><label>Beacon saati (ppm)</label><input type="range" id="pb" min="-40" max="40" step="1"><input type="number" id="pbS" step="1"></div>
-  <div class="satir"><label>Hava aracı saati (ppm)</label><input type="range" id="pu" min="-40" max="40" step="1"><input type="number" id="puS" step="1"></div>
-  <div class="satir"><label>Anten gecikmesi (ns)</label><input type="range" id="ag" min="0" max="50" step="1"><input type="number" id="agS" step="1"></div>
-  <div class="satir"><label>Zaman gürültüsü σ (ns)</label><input type="range" id="gs" min="0" max="5" step="0.1"><input type="number" id="gsS" step="0.1"></div>
-  <div class="satir"><label>Zaman sayacı</label><select id="sayac"></select></div>
-  <div style="margin-top:6px"><button id="yeniOlcum">Yeni ölçüm (gürültüyü yeniden çek)</button></div>
+    <div class="kart">
+      <h2>Ölçüm ayarları</h2>
+      <div class="kaydirici"><span>T_cevap (µs)</span><input type="range" id="tc" min="10" max="2000" step="10"><input type="number" id="tcS" step="10"></div>
+      <div class="kaydirici"><span>Beacon saati (ppm)</span><input type="range" id="pb" min="-40" max="40" step="1"><input type="number" id="pbS" step="1"></div>
+      <div class="kaydirici"><span>Hava aracı saati (ppm)</span><input type="range" id="pu" min="-40" max="40" step="1"><input type="number" id="puS" step="1"></div>
+      <div class="kaydirici"><span>Anten gecikmesi (ns)</span><input type="range" id="ag" min="0" max="50" step="1"><input type="number" id="agS" step="1"></div>
+      <div class="kaydirici"><span>Zaman gürültüsü σ (ns)</span><input type="range" id="gs" min="0" max="5" step="0.1"><input type="number" id="gsS" step="0.1"></div>
+      <div class="kaydirici"><span>Zaman sayacı</span><select id="sayac"></select></div>
+      <div class="dugmeler" style="margin-top:10px"><button class="dugme" id="yeniOlcum">↻ Yeni ölçüm (gürültüyü yeniden çek)</button></div>
+    </div>
 
-  <h2>Beacon'lara mesafeler</h2>
-  <table>
-    <thead><tr><th>Beacon</th><th>Gerçek 3B (m)</th><th>2B (m)</th><th>ToF (ns)</th><th>Ölçülen (m)</th><th>Hata (m)</th></tr></thead>
-    <tbody id="tablo"></tbody>
-  </table>
+    <div class="kart">
+      <h2>Beacon'lara mesafeler</h2>
+      <table>
+        <thead><tr><th>Beacon</th><th>Gerçek 3B</th><th>2B</th><th>ToF ns</th><th>Ölçülen</th><th>Hata</th></tr></thead>
+        <tbody id="tablo"></tbody>
+      </table>
+      <div class="not">Mesafeler metre. Satıra tıkla: beacon seçilir.</div>
+    </div>
 
-  <h2 id="adimBaslik">Adım adım</h2>
-  <ol class="adimlar" id="adimlar"></ol>
-  <div class="kutu" id="paylar"></div>
-  <div class="not">Hızlı kontrol: ışık 1 ns'de ≈ 0,3 m gider; gidiş-dönüş olduğu için T_tur'daki 1 ns ≈ 15 cm mesafe.</div>
+    <div class="kart">
+      <h2 id="adimBaslik">Adım adım</h2>
+      <ol class="adimlar" id="adimlar"></ol>
+    </div>
+
+    <div class="kart">
+      <h2>Hata nereden geliyor?</h2>
+      <div id="paylar"></div>
+      <div class="not">Her çubuk, o etki tek başına açık olsaydı oluşacak hatayı gösterir (±5 m ölçekli). Hızlı kontrol: ışık 1 ns'de ≈ 0,3 m gider; gidiş-dönüş yüzünden T_tur'daki 1 ns ≈ 15 cm.</div>
+    </div>
+  </div>
 </div>
 
 <script src="js/twr.js"></script>
