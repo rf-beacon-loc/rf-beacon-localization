@@ -193,18 +193,14 @@ ArduPilot'un `GPS_INPUT` işleyen kodu okundu (master dalı, Kasım 2026):
 
 ## 7. Kararlar.md #7 için sonuç
 
-Bu araştırma Kerem'in önerisini (modül yalnızca konumu çözsün, `GPS_INPUT` ile versin, füzyonu ArduPilot EKF3 yapsın) **destekliyor, bir şartla**:
+Füzyon, #7'de yazdığı gibi **modülde** yapılır: beacon mesafeleri **tek tek** modülün EKF'ine ölçüm olarak girer, modül sonucu `GPS_INPUT` ile uçuş kartına verir. Uçuş kartının EKF3'ü bu konumu kendi IMU'suyla bir kez daha birleştirir.
 
-- **Gevşek bağlı yapı** (modül konum çözer, kart birleştirir): basit, ArduPilot'a dokunulmaz, `horiz_accuracy` ile güven bildirilir. Ama her çevrimde **en az 3–4 geçerli ölçüm** ister. 1–2 ölçümlük çevrimler tamamen boşa gider.
-- **Sıkı bağlı yapı** (mesafeler doğrudan bir EKF'e girer): 1–2 ölçüm bile konumu düzeltir, ama kendi EKF'imizi yazmamız ve IMU'yu modüle bağlamamız gerekir.
+Bu araştırmadan çıkan gerekçe: paket kaybı yüzünden bazı çevrimlerde yalnızca 1–2 cevap gelir (§5). Mesafeler doğrudan filtreye girdiğinde bu tek tek ölçümler de konumu düzeltir; önce konumu çözüp sonra filtreye vermek her çevrimde en az 3–4 geçerli ölçüm isterdi.
 
-Öneri:
+Ayrıca:
 
-1. İlk aşamada gevşek bağlı yapı + `GPS_INPUT`.
-2. Planlama modülü yerleşimi k = 4 yerine paket kaybını hesaba katarak (ör. çoğu noktada 5–6 görünür beacon) yapsın.
-3. Modül ham ölçümleri (beacon id, mesafe, kalite, zaman) kaydetsin; testlerde eksik çevrim oranı yüksek çıkarsa sıkı bağlı yapıya geçiş bu kayıtlarla değerlendirilsin.
-
-Bu öneri kabul edilirse kararlar.md #7 ve aircraft/README.md'deki akış güncellenir; TÜBİTAK önerisindeki "EKF modülde, çıkış NMEA" ifadesinin değiştiği ara raporda gerekçesiyle yazılır.
+1. Planlama modülü yerleşimi k = 4 yerine paket kaybını hesaba katarak (ör. çoğu noktada 5–6 görünür beacon) yapsın.
+2. Modül ham ölçümleri (beacon id, mesafe, kalite, zaman) kaydetsin; filtre ayarı ve testler bu kayıtlarla yapılır.
 
 ## 8. Açık sorular / ölçülmesi gerekenler
 
