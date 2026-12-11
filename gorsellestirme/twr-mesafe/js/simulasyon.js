@@ -25,11 +25,11 @@ const ORNEKLER = [
 ];
 
 const RENK = {
-  metin: "#ECEDEE", muted: "#8B9098", soluk: "#5F646C", cizgi: "#22252B", cizgi2: "#2E323A",
-  accent: "#F5A524", mavi: "#60A5FA", yesil: "#4ADE80", kirmizi: "#FF6B6B", mor: "#C084FC",
+  metin: "#191919", muted: "#555a63", soluk: "#6b7079", cizgi: "#e2e4e8", cizgi2: "#c9ccd2",
+  accent: "#1757ac", mavi: "#257de0", yesil: "#0a8a23", kirmizi: "#d62f30", mor: "#6a4ce2",
 };
-const YAZI = '"Inter", "Segoe UI", system-ui, sans-serif';
-const MONO = '"JetBrains Mono", Consolas, monospace';
+const YAZI = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO = 'Consolas, "Cascadia Mono", monospace';
 
 // ---------- yardımcılar ----------
 const $ = id => document.getElementById(id);
@@ -104,7 +104,7 @@ function tuvalBoyutla(tuval) {
   tuval.getContext("2d").setTransform(o, 0, 0, o, 0, 0);
   return r;
 }
-function hap(g, metin, x, y, { renk = RENK.metin, zemin = "rgba(12,14,17,.88)", kenar = RENK.cizgi2, font = `500 11.5px ${MONO}` } = {}) {
+function hap(g, metin, x, y, { renk = RENK.metin, zemin = "rgba(255,255,255,.95)", kenar = RENK.cizgi2, font = `500 14px ${MONO}` } = {}) {
   g.font = font;
   const w = g.measureText(metin).width + 14, h = 20;
   g.fillStyle = zemin; g.strokeStyle = kenar; g.lineWidth = 1;
@@ -130,19 +130,19 @@ function haritaCiz(sonuclar) {
 
   // saha zemini ve ızgara
   const [x0, y0] = ekrana(0, 500), [x1, y1] = ekrana(500, 0);
-  g.fillStyle = "rgba(255,255,255,.015)"; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  g.fillStyle = "rgba(0,0,0,0.027)"; g.fillRect(x0, y0, x1 - x0, y1 - y0);
   g.lineWidth = 1;
   for (let v = 0; v <= 500; v += 50) {
-    g.strokeStyle = v % 250 === 0 ? RENK.cizgi2 : "rgba(255,255,255,.04)";
+    g.strokeStyle = v % 250 === 0 ? RENK.cizgi2 : "rgba(0,0,0,0.072)";
     g.beginPath(); g.moveTo(...ekrana(v, 0)); g.lineTo(...ekrana(v, 500)); g.stroke();
     g.beginPath(); g.moveTo(...ekrana(0, v)); g.lineTo(...ekrana(500, v)); g.stroke();
   }
-  g.font = `400 10.5px ${MONO}`; g.fillStyle = RENK.soluk;
+  g.font = `400 13.5px ${MONO}`; g.fillStyle = RENK.soluk;
   for (let v = 0; v <= 500; v += 100) {
     g.textAlign = "center"; g.fillText(v, ekrana(v, 0)[0], ekrana(v, 0)[1] + 16);
     g.textAlign = "right"; g.fillText(v, ekrana(0, v)[0] - 8, ekrana(0, v)[1] + 4);
   }
-  g.font = `500 11px ${YAZI}`; g.textAlign = "center";
+  g.font = `500 13.5px ${YAZI}`; g.textAlign = "center";
   g.fillText("x · doğu (m) →", ekrana(250, 0)[0], ekrana(250, 0)[1] + 32);
 
   const sec = BEACONLAR.find(b => b.id === durum.secili), ss = sonuclar[sec.id];
@@ -152,7 +152,7 @@ function haritaCiz(sonuclar) {
   const dz = durum.ucak.z - sec.z, yatay = Math.sqrt(Math.max(0, ss.olculenMesafe ** 2 - dz * dz));
   const [sx, sy] = ekrana(sec.x, sec.y);
   g.save(); g.beginPath(); g.rect(x0 - 40 * olcek, y0 - 40 * olcek, (x1 - x0) + 80 * olcek, (y1 - y0) + 80 * olcek); g.clip();
-  g.setLineDash([4, 6]); g.strokeStyle = "rgba(245,165,36,.35)"; g.lineWidth = 1.2;
+  g.setLineDash([4, 6]); g.strokeStyle = "rgba(23,87,172,0.35)"; g.lineWidth = 1.2;
   g.beginPath(); g.arc(sx, sy, yatay * olcek, 0, 2 * Math.PI); g.stroke(); g.restore();
   g.setLineDash([]);
 
@@ -160,18 +160,18 @@ function haritaCiz(sonuclar) {
   for (const b of BEACONLAR) {
     if (b.id === sec.id) continue;
     const [bx, by] = ekrana(b.x, b.y);
-    g.setLineDash([3, 5]); g.strokeStyle = "rgba(96,165,250,.35)"; g.lineWidth = 1;
+    g.setLineDash([3, 5]); g.strokeStyle = "rgba(37,125,224,0.35)"; g.lineWidth = 1;
     g.beginPath(); g.moveTo(ux, uy); g.lineTo(bx, by); g.stroke();
   }
   g.setLineDash([]);
-  g.save(); g.shadowColor = "rgba(74,222,128,.55)"; g.shadowBlur = 12;
+  g.save(); g.shadowColor = "rgba(10,138,35,0.55)"; g.shadowBlur = 12;
   g.strokeStyle = RENK.yesil; g.lineWidth = 2.2;
   g.beginPath(); g.moveTo(ux, uy); g.lineTo(sx, sy); g.stroke(); g.restore();
 
   for (const b of BEACONLAR) {
     const [bx, by] = ekrana(b.x, b.y), s = sonuclar[b.id], secili = b.id === sec.id;
     hap(g, f(s.olculenMesafe, 2) + " m", (ux + bx) / 2, (uy + by) / 2,
-        secili ? { renk: "#0A0B0D", zemin: RENK.yesil, kenar: RENK.yesil, font: `600 12px ${MONO}` } : { renk: "#B4B8BF" });
+        secili ? { renk: "#ffffff", zemin: RENK.yesil, kenar: RENK.yesil, font: `600 14.5px ${MONO}` } : { renk: "#555a63" });
   }
 
   // beacon'lar
@@ -179,23 +179,23 @@ function haritaCiz(sonuclar) {
     const [bx, by] = ekrana(b.x, b.y), secili = b.id === sec.id, renk = secili ? RENK.accent : RENK.mavi;
     g.save(); g.shadowColor = renk; g.shadowBlur = secili ? 18 : 10;
     g.fillStyle = renk; g.beginPath(); g.roundRect(bx - 8, by - 8, 16, 16, 4); g.fill(); g.restore();
-    g.fillStyle = "#0A0B0D"; g.font = `700 9px ${YAZI}`; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#ffffff"; g.font = `700 13.5px ${YAZI}`; g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText(b.id.slice(1), bx, by + 0.5); g.textBaseline = "alphabetic";
     const sagda = b.x > 400, ustte = b.y > 400;
     g.textAlign = sagda ? "right" : "left";
-    g.font = `600 12px ${YAZI}`; g.fillStyle = secili ? RENK.accent : RENK.metin;
+    g.font = `600 14.5px ${YAZI}`; g.fillStyle = secili ? RENK.accent : RENK.metin;
     const lx = bx + (sagda ? -14 : 14), ly = by + (ustte ? 22 : -12);
     g.fillText(b.id, lx, ly);
-    g.font = `400 10.5px ${MONO}`; g.fillStyle = RENK.muted;
+    g.font = `400 13.5px ${MONO}`; g.fillStyle = RENK.muted;
     g.fillText(`(${b.x}, ${b.y}, ${b.z})`, lx + (sagda ? -24 : 24), ly);
   }
 
   // hava aracı
-  g.save(); g.shadowColor = "rgba(245,165,36,.8)"; g.shadowBlur = 16;
+  g.save(); g.shadowColor = "rgba(23,87,172,0.8)"; g.shadowBlur = 16;
   g.fillStyle = RENK.metin; g.beginPath(); g.arc(ux, uy, 7, 0, 2 * Math.PI); g.fill(); g.restore();
   g.strokeStyle = RENK.accent; g.lineWidth = 3; g.beginPath(); g.arc(ux, uy, 9.5, 0, 2 * Math.PI); g.stroke();
   hap(g, `✈  (${f(durum.ucak.x, 0)}, ${f(durum.ucak.y, 0)}, ${f(durum.ucak.z, 0)})`, ux, uy + 28,
-      { renk: RENK.metin, font: `500 11.5px ${MONO}` });
+      { renk: RENK.metin, font: `500 14px ${MONO}` });
 }
 
 let surukleniyor = false;
@@ -231,14 +231,14 @@ function zamanCiz(s) {
   const xA = Math.max(190, W * 0.2), xB = W - Math.max(250, W * 0.26);
   const y0 = 62, yTof = 30, yBek = 62, y1 = y0 + yTof, y2 = y1 + yBek, y3 = y2 + yTof;
 
-  g.font = `600 12px ${YAZI}`; g.textAlign = "center"; g.fillStyle = RENK.metin;
+  g.font = `600 14.5px ${YAZI}`; g.textAlign = "center"; g.fillStyle = RENK.metin;
   g.fillText("Hava aracı", xA, 46);
   g.fillStyle = RENK.accent; g.fillText(`${durum.secili} · beacon`, xB, 46);
   g.strokeStyle = RENK.cizgi2; g.lineWidth = 1;
   for (const x of [xA, xB]) { g.beginPath(); g.moveTo(x, 52); g.lineTo(x, H - 36); g.stroke(); }
 
   ok(g, xA, y0, xB, y1, RENK.mavi);
-  g.fillStyle = "rgba(245,165,36,.18)"; g.strokeStyle = "rgba(245,165,36,.6)";
+  g.fillStyle = "rgba(23,87,172,0.18)"; g.strokeStyle = "rgba(23,87,172,0.6)";
   g.beginPath(); g.roundRect(xB - 6, y1, 12, yBek, 4); g.fill(); g.stroke();
   ok(g, xB, y2, xA, y3, RENK.yesil);
 
@@ -246,9 +246,9 @@ function zamanCiz(s) {
   hap(g, `cevap · ToF ${f(s.tof * 1e9, 3)} ns`, (xA + xB) / 2, (y2 + y3) / 2 + 12, { renk: RENK.yesil });
 
   // beacon tarafı: T_cevap
-  g.textAlign = "left"; g.font = `500 11.5px ${YAZI}`; g.fillStyle = RENK.accent;
+  g.textAlign = "left"; g.font = `500 14px ${YAZI}`; g.fillStyle = RENK.accent;
   g.fillText("T_cevap (bildirilen)", xB + 16, y1 + yBek / 2 - 8);
-  g.font = `400 11.5px ${MONO}`; g.fillStyle = RENK.metin;
+  g.font = `400 14px ${MONO}`; g.fillStyle = RENK.metin;
   g.fillText(`${f(durum.ayar.tCevapUs, 3)} µs`, xB + 16, y1 + yBek / 2 + 8);
   g.fillStyle = RENK.muted;
   g.fillText(`gerçek ${f(s.gercekBekleme * 1e6, 6)} µs`, xB + 16, y1 + yBek / 2 + 24);
@@ -256,14 +256,14 @@ function zamanCiz(s) {
   // hava aracı tarafı: T_tur
   g.strokeStyle = RENK.metin; g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(xA - 10, y0); g.lineTo(xA - 18, y0); g.lineTo(xA - 18, y3); g.lineTo(xA - 10, y3); g.stroke();
-  g.textAlign = "right"; g.font = `600 12px ${YAZI}`; g.fillStyle = RENK.metin;
+  g.textAlign = "right"; g.font = `600 14.5px ${YAZI}`; g.fillStyle = RENK.metin;
   g.fillText("T_tur (ölçülen)", xA - 26, (y0 + y3) / 2 - 4);
-  g.font = `500 12px ${MONO}`; g.fillStyle = RENK.yesil;
+  g.font = `500 14.5px ${MONO}`; g.fillStyle = RENK.yesil;
   g.fillText(`${f(s.olculenTur * 1e6, 6)} µs`, xA - 26, (y0 + y3) / 2 + 13);
 
-  g.textAlign = "right"; g.font = `500 12px ${MONO}`; g.fillStyle = "#C9CCD0";
+  g.textAlign = "right"; g.font = `500 14.5px ${MONO}`; g.fillStyle = "#2b2f36";
   g.fillText("T_tur = 2·ToF + T_cevap   →   d = c · (T_tur − T_cevap) / 2", W - 16, H - 14);
-  g.textAlign = "left"; g.font = `400 11px ${YAZI}`; g.fillStyle = RENK.soluk;
+  g.textAlign = "left"; g.font = `400 13.5px ${YAZI}`; g.fillStyle = RENK.soluk;
   if (W > 900) g.fillText("Gerçekte ToF, T_cevap'ın binde biri kadardır.", 14, H - 14);   // dar ekranda formülle çakışmasın
 }
 
