@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalman Simülatörü (1B yükseklik)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0A0B0D; --panel: #0F1114; --kart: #15171B; --derin: #0C0E11;
+    --cizgi: #22252B; --cizgi2: #2E323A;
+    --text: #ECEDEE; --muted: #8B9098; --soluk: #5F646C; --accent: #F5A524;
+    --mavi: #60A5FA; --yesil: #4ADE80; --kirmizi: #FF6B6B; --mor: #C084FC;
+    --yazi: "Inter", "Segoe UI", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--yazi); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  #app { display: grid; grid-template-columns: 1fr 470px; height: 100vh; }
+
+  #sahne { display: grid; grid-template-rows: 1fr 250px; gap: 14px; padding: 16px; min-width: 0;
+           background: radial-gradient(1100px 700px at 40% 35%, #1B1D21 0%, #0A0B0D 65%); }
+  #alt { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+  .cerceve { position: relative; min-height: 0; background: rgba(15,17,20,.55); border: 1px solid var(--cizgi); border-radius: 16px; overflow: hidden; }
+  .cerceve canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .rozet { position: absolute; left: 14px; top: 12px; font: 600 11px var(--yazi); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .rozet::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .lejant { position: absolute; left: 14px; top: 30px; display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--muted); pointer-events: none; }
+  .lejant i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+  #yan { background: var(--panel); border-left: 1px solid var(--cizgi); padding: 22px 18px; overflow-y: auto; }
+  #yan::-webkit-scrollbar { width: 8px; } #yan::-webkit-scrollbar-thumb { background: var(--cizgi2); border-radius: 8px; }
+  h1 { font-size: 19px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; }
+  .alt { color: var(--soluk); font-size: 11.5px; line-height: 1.5; margin-bottom: 18px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px 14px 12px; margin-bottom: 12px; }
+  .kart h2 { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 12px; }
+  .kart h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  .dugmeler { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dugme { background: transparent; color: #C9CCD0; border: 1px solid var(--cizgi2); border-radius: 999px; padding: 5px 12px; font: 500 12px var(--yazi); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+  .dugme:hover { border-color: var(--accent); color: var(--accent); }
+  .dugme.on, .dugme.on:hover { background: var(--accent); border-color: var(--accent); color: #0A0B0D; font-weight: 600; }
+
+  .kaydirici { display: grid; grid-template-columns: 168px 1fr 74px; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; color: #C9CCD0; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--cizgi2); border-radius: 4px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  .kaydirici input[type=number] { width: 100%; background: var(--derin); color: var(--text); border: 1px solid var(--cizgi2); border-radius: 8px; padding: 5px 8px; font: 12.5px var(--mono); outline: none; }
+  .kaydirici input[type=number]:focus { border-color: var(--accent); }
+
+  .tablokap { max-height: 250px; overflow-y: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { padding: 5px 5px; border-bottom: 1px solid var(--cizgi); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { position: sticky; top: 0; background: var(--kart); color: var(--soluk); font-weight: 600; font-size: 10.5px; letter-spacing: .04em; }
+  td { font-family: var(--mono); color: #D4D6D9; }
+  #tablo tr { cursor: pointer; transition: background .12s; }
+  #tablo tr:hover { background: rgba(255,255,255,.03); }
+  #tablo tr.secili { background: rgba(245,165,36,.1); }
+  #tablo tr.secili td:first-child { color: var(--accent); }
+  .sonuk { color: var(--soluk) !important; }
+
+  .formul { font: 12.5px/1.75 var(--mono); color: #D4D6D9; }
+  .formul .bas { font: 600 10.5px var(--yazi); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-top: 6px; }
+  .formul b { color: var(--accent); font-weight: 500; }
+  .gezin { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 13px; color: #C9CCD0; }
+  .gezin span { flex: 1; }
+
+  .soru { font-size: 13px; line-height: 1.55; color: #D4D6D9; margin: 10px 0 8px; }
+  .soru b { color: var(--accent); font-weight: 600; }
+  .cevap { border-radius: 10px; padding: 9px 11px; font-size: 12.5px; line-height: 1.55; margin-top: 8px; border: 1px solid rgba(74,222,128,.35); background: rgba(74,222,128,.06); color: #CFF5DC; }
+  .satir { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; color: #C9CCD0; margin: 5px 0; }
+  .satir span:last-child { font: 12.5px var(--mono); color: var(--text); text-align: right; }
+  .not { color: var(--muted); font-size: 11.5px; line-height: 1.55; margin-top: 8px; }
+  .not code { font: 11px var(--mono); background: var(--derin); padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 1100px) {
+    html, body { overflow: auto; }
+    #app { grid-template-columns: 1fr; height: auto; }
+    #sahne { grid-template-rows: 60vh 250px; }
+    #yan { border-left: none; border-top: 1px solid var(--cizgi); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sahne">
+    <div class="cerceve">
+      <canvas id="hata"></canvas>
+      <div class="rozet">Hata · değer − gerçek yükseklik (m)</div>
+      <div class="lejant">
+        <span><i style="background:transparent;border:1.5px dashed #ECEDEE"></i>gerçek (0)</span>
+        <span><i style="background:#C084FC"></i>ölçüm z</span>
+        <span><i style="background:#F5A524"></i>Kalman tahmini x</span>
+        <span><i style="background:rgba(245,165,36,.25)"></i>±√P (filtrenin "eminim" bandı)</span>
+      </div>
+    </div>
+    <div id="alt">
+      <div class="cerceve">
+        <canvas id="kazanc"></canvas>
+        <div class="rozet">K · Kalman kazancı</div>
+      </div>
+      <div class="cerceve">
+        <canvas id="belirsiz"></canvas>
+        <div class="rozet">P · belirsizlik (m²) · öngörü ↑ düzeltme ↓</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="yan">
+    <h1>Kalman Simülatörü (1B)</h1>
+    <div class="alt">Görev 4 · Yüksekliği tek boyutlu Kalman filtresiyle izleme. Gösterim elle hesaplarla aynı: x⁻, P⁻, K, x, P.</div>
+
+    <div class="kart">
+      <h2>Deneyler · önce tahmin et</h2>
+      <div class="dugmeler" id="deneyler"></div>
+      <div id="deneyIcerik"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Seçili adım</h2>
+      <div class="gezin">
+        <button class="dugme" id="geri">◀</button>
+        <span id="adimBaslik"></span>
+        <button class="dugme" id="ileri">▶</button>
+      </div>
+      <div class="formul" id="formul"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Adım tablosu</h2>
+      <div class="tablokap">
+        <table>
+          <thead><tr><th>k</th><th>x⁻</th><th>P⁻</th><th>z</th><th>K</th><th>x</th><th>P</th></tr></thead>
+          <tbody id="tablo"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="kart">
+      <h2>Filtrenin ayarı (varsayımları)</h2>
+      <div id="filtreKaydiricilar"></div>
+      <div class="not">Q ve R filtrenin <b>dünya hakkındaki varsayımı</b>. Aşağıdaki gerçek değerlerle aynıysa filtre doğru ayarlıdır.</div>
+    </div>
+
+    <div class="kart">
+      <h2>Gerçek dünya</h2>
+      <div id="dunyaKaydiricilar"></div>
+      <div class="dugmeler" style="margin-top:10px">
+        <button class="dugme" id="kesinti">Ölçüm kesintisi (25–40. s)</button>
+        <button class="dugme" id="yeniGurultu">Yeni gürültü</button>
+        <button class="dugme" id="sifirla">Sıfırla</button>
+      </div>
+    </div>
+
+    <div class="kart">
+      <h2>Özet</h2>
+      <div id="ozet"></div>
+    </div>
+  </div>
+</div>
+<script src="js/kalman.js"></script>
+<script src="js/simulasyon.js"></script>
+</body>
+</html>
