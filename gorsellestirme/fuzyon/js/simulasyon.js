@@ -34,11 +34,11 @@ const ORNEKLER = [
 ];
 
 const RENK = {
-  metin: "#ECEDEE", muted: "#8B9098", soluk: "#5F646C", cizgi: "#22252B", cizgi2: "#2E323A",
-  accent: "#F5A524", mavi: "#60A5FA", yesil: "#4ADE80", kirmizi: "#FF6B6B", mor: "#C084FC",
+  metin: "#191919", muted: "#555a63", soluk: "#6b7079", cizgi: "#e2e4e8", cizgi2: "#c9ccd2",
+  accent: "#1757ac", mavi: "#257de0", yesil: "#0a8a23", kirmizi: "#d62f30", mor: "#6a4ce2",
 };
-const YAZI = '"Inter", "Segoe UI", system-ui, sans-serif';
-const MONO = '"JetBrains Mono", Consolas, monospace';
+const YAZI = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+const MONO = 'Consolas, "Cascadia Mono", monospace';
 
 // ---------- yardımcılar ----------
 const $ = id => document.getElementById(id);
@@ -159,7 +159,7 @@ function tuvalBoyutla(tuval) {
   tuval.getContext("2d").setTransform(o, 0, 0, o, 0, 0);
   return r;
 }
-function hap(g, metin, x, y, { renk = RENK.metin, zemin = "rgba(12,14,17,.88)", kenar = RENK.cizgi2, font = `500 11px ${MONO}` } = {}) {
+function hap(g, metin, x, y, { renk = RENK.metin, zemin = "rgba(255,255,255,.95)", kenar = RENK.cizgi2, font = `500 13.5px ${MONO}` } = {}) {
   g.font = font;
   const w = g.measureText(metin).width + 14, h = 19;
   g.fillStyle = zemin; g.strokeStyle = kenar; g.lineWidth = 1;
@@ -190,14 +190,14 @@ function haritaCiz(h) {
   g.clearRect(0, 0, r.width, r.height);
 
   const [x0, y0] = ekrana(0, 500), [x1, y1] = ekrana(500, 0);
-  g.fillStyle = "rgba(255,255,255,.015)"; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  g.fillStyle = "rgba(0,0,0,0.027)"; g.fillRect(x0, y0, x1 - x0, y1 - y0);
   g.lineWidth = 1;
   for (let v = 0; v <= 500; v += 50) {
-    g.strokeStyle = v % 250 === 0 ? RENK.cizgi2 : "rgba(255,255,255,.04)";
+    g.strokeStyle = v % 250 === 0 ? RENK.cizgi2 : "rgba(0,0,0,0.072)";
     g.beginPath(); g.moveTo(...ekrana(v, 0)); g.lineTo(...ekrana(v, 500)); g.stroke();
     g.beginPath(); g.moveTo(...ekrana(0, v)); g.lineTo(...ekrana(500, v)); g.stroke();
   }
-  g.font = `400 10.5px ${MONO}`; g.fillStyle = RENK.soluk; g.textAlign = "center";
+  g.font = `400 13.5px ${MONO}`; g.fillStyle = RENK.soluk; g.textAlign = "center";
   for (let v = 0; v <= 500; v += 250) {
     g.fillText(v, ...ekrana(v, -22));
     g.textAlign = "right"; g.fillText(v, ekrana(-10, v)[0], ekrana(0, v)[1] + 4); g.textAlign = "center";
@@ -223,7 +223,7 @@ function haritaCiz(h) {
     if (o.tur !== "beacon") continue;
     const st = beaconDurumu(h, o.id), [bx, by] = ekrana(o.b.x, o.b.y);
     const grad = g.createLinearGradient(bx, by, ux, uy);
-    grad.addColorStop(0, st.renk); grad.addColorStop(1, "rgba(255,255,255,.05)");
+    grad.addColorStop(0, st.renk); grad.addColorStop(1, "rgba(0,0,0,0.09)");
     g.strokeStyle = grad; g.lineWidth = o.id === durum.secili ? 2 : 1.2;
     g.setLineDash(st.ad === "atıldı" ? [6, 5] : []);
     g.beginPath(); g.moveTo(bx, by); g.lineTo(ux, uy); g.stroke();
@@ -237,7 +237,7 @@ function haritaCiz(h) {
     g.fillStyle = st.renk; g.globalAlpha = st.ad === "kayıp" ? 0.45 : 1;
     g.beginPath(); g.arc(bx, by, 8, 0, 2 * Math.PI); g.fill();
     g.globalAlpha = 1;
-    g.font = `600 12px ${YAZI}`; g.fillStyle = secili ? RENK.accent : RENK.metin;
+    g.font = `600 14.5px ${YAZI}`; g.fillStyle = secili ? RENK.accent : RENK.metin;
     g.textAlign = b.x > 400 ? "right" : "left";
     g.fillText(b.id + (st.ad === "kayıp" ? " · kayıp" : st.ad === "atıldı" ? " · atıldı" : ""), bx + (b.x > 400 ? -14 : 14), by - 10);
   }
@@ -302,7 +302,7 @@ function yakinCiz(h) {
   // ızgara (1-2-5 adım)
   const adimlar = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
   const adim = adimlar.find(a => a * s >= 28) || 20;
-  g.strokeStyle = "rgba(255,255,255,.04)"; g.lineWidth = 1;
+  g.strokeStyle = "rgba(0,0,0,0.072)"; g.lineWidth = 1;
   for (let k = -Math.ceil(r.width / s / adim); k <= Math.ceil(r.width / s / adim); k++) {
     const px = merkezX + k * adim * s, py = merkezY + k * adim * s;
     g.beginPath(); g.moveTo(px, 0); g.lineTo(px, r.height); g.stroke();
@@ -312,7 +312,7 @@ function yakinCiz(h) {
   g.strokeStyle = RENK.muted; g.lineWidth = 2;
   const sx = r.width - 22 - adim * s, sy = r.height - 16;
   g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + adim * s, sy); g.stroke();
-  g.font = `400 10.5px ${MONO}`; g.fillStyle = RENK.muted; g.textAlign = "center";
+  g.font = `400 13.5px ${MONO}`; g.fillStyle = RENK.muted; g.textAlign = "center";
   g.fillText(`${f(adim, adim < 1 ? 2 : 0)} m`, sx + adim * s / 2, sy - 6);
   $("yakinBaslik").textContent = `Yakın görünüm · ±${f(W, W < 10 ? 1 : 0)} m`;
 
@@ -334,7 +334,7 @@ function yakinCiz(h) {
     const kay = (rho - un) * s;
     const ex = merkezX + (ux / un) * kay + yon * tx * L, ey = merkezY - (uy / un) * kay - yon * ty * L;
     g.globalAlpha = 1; g.setLineDash([]);
-    if (ex > 10 && ex < r.width - 10 && ey > 30 && ey < r.height - 10) hap(g, o.id, ex, ey, { renk: st.renk, font: `600 10.5px ${YAZI}` });
+    if (ex > 10 && ex < r.width - 10 && ey > 30 && ey < r.height - 10) hap(g, o.id, ex, ey, { renk: st.renk, font: `600 13.5px ${YAZI}` });
   }
   g.globalAlpha = 1; g.setLineDash([]);
 
@@ -354,7 +354,7 @@ function yakinCiz(h) {
     const k = Math.sqrt(KI_KARE[2]);
     const [tx, ty] = ek(h.c.x.x, h.c.x.y);
     g.save(); g.translate(tx, ty); g.rotate(-(Math.abs(b) < 1e-15 ? (a >= d ? 0 : Math.PI / 2) : aci));
-    g.fillStyle = "rgba(245,165,36,.12)"; g.strokeStyle = RENK.accent; g.lineWidth = 1.3;
+    g.fillStyle = "rgba(23,87,172,0.12)"; g.strokeStyle = RENK.accent; g.lineWidth = 1.3;
     g.beginPath(); g.ellipse(0, 0, Math.max(k * Math.sqrt(l1) * s, 1), Math.max(k * Math.sqrt(l2) * s, 1), 0, 0, 2 * Math.PI); g.fill(); g.stroke();
     g.restore();
     g.fillStyle = RENK.accent; g.beginPath(); g.arc(tx, ty, 4.5, 0, 2 * Math.PI); g.fill();
@@ -377,11 +377,11 @@ function artikCiz(h) {
   const ust = 62, alt = r.height - 40, orta = (ust + alt) / 2, SINIR = 10;
   const y = v => orta - Math.max(-SINIR, Math.min(SINIR, v)) / SINIR * (alt - ust) / 2;
   // ±3σ bandı
-  g.fillStyle = "rgba(74,222,128,.06)"; g.fillRect(16, y(3), r.width - 32, y(-3) - y(3));
-  g.strokeStyle = "rgba(74,222,128,.35)"; g.setLineDash([4, 4]); g.lineWidth = 1;
+  g.fillStyle = "rgba(10,138,35,0.06)"; g.fillRect(16, y(3), r.width - 32, y(-3) - y(3));
+  g.strokeStyle = "rgba(10,138,35,0.35)"; g.setLineDash([4, 4]); g.lineWidth = 1;
   for (const v of [3, -3]) { g.beginPath(); g.moveTo(16, y(v)); g.lineTo(r.width - 16, y(v)); g.stroke(); }
   g.setLineDash([]); g.strokeStyle = RENK.cizgi2; g.beginPath(); g.moveTo(16, orta); g.lineTo(r.width - 16, orta); g.stroke();
-  g.font = `400 10px ${MONO}`; g.fillStyle = RENK.soluk; g.textAlign = "left";
+  g.font = `400 13.5px ${MONO}`; g.fillStyle = RENK.soluk; g.textAlign = "left";
   g.fillText("+3σ", 20, y(3) - 4); g.fillText("−3σ", 20, y(-3) + 12);
 
   if (!ogeler.length) { hap(g, "çözüm yok → artık yok", r.width / 2, orta); return; }
@@ -390,16 +390,16 @@ function artikCiz(h) {
     const a = h.artik[o.id], x = 60 + bosluk * (i + 0.5);
     const st = o.tur === "baro" ? { ad: "kullanıldı", renk: RENK.muted } : beaconDurumu(h, o.id);
     const disari = Math.abs(a.vNorm) > 3;
-    g.fillStyle = st.ad === "atıldı" ? "rgba(255,107,107,.35)" : disari ? RENK.kirmizi : st.renk;
+    g.fillStyle = st.ad === "atıldı" ? "rgba(214,47,48,0.35)" : disari ? RENK.kirmizi : st.renk;
     g.globalAlpha = st.ad === "atıldı" ? 1 : 0.85;
     const y0 = orta, y1 = y(a.vNorm);
     g.fillRect(x - gen / 2, Math.min(y0, y1), gen, Math.max(Math.abs(y1 - y0), 1.5));
     if (st.ad === "atıldı") { g.strokeStyle = RENK.kirmizi; g.setLineDash([3, 3]); g.strokeRect(x - gen / 2, Math.min(y0, y1), gen, Math.abs(y1 - y0)); g.setLineDash([]); }
     g.globalAlpha = 1;
     if (Math.abs(a.vNorm) > SINIR) { g.fillStyle = RENK.kirmizi; g.textAlign = "center"; g.fillText(a.vNorm > 0 ? "▲" : "▼", x, a.vNorm > 0 ? ust - 4 : alt + 12); }
-    g.font = `600 11px ${YAZI}`; g.fillStyle = o.id === durum.secili ? RENK.accent : RENK.metin; g.textAlign = "center";
+    g.font = `600 13.5px ${YAZI}`; g.fillStyle = o.id === durum.secili ? RENK.accent : RENK.metin; g.textAlign = "center";
     g.fillText(o.id + (st.ad === "atıldı" ? " ✘" : ""), x, r.height - 20);
-    g.font = `400 10.5px ${MONO}`; g.fillStyle = disari ? RENK.kirmizi : RENK.muted;
+    g.font = `400 13.5px ${MONO}`; g.fillStyle = disari ? RENK.kirmizi : RENK.muted;
     g.fillText(isaretli(a.vNorm, 1) + "σ", x, r.height - 7);
   });
   const c = h.c;
