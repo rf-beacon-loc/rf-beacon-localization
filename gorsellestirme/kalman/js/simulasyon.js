@@ -5,7 +5,8 @@
 
   const N = 60, DT = 1, KESINTI = [25, 40];
   const VARSAYILAN = { x0: 100, P0: 3.5, Q: 0.5, R: 1, v: 2, h0: 100, qGercek: 0.5, rGercek: 1, kesinti: false, sabitOlcumler: null };
-  const RENK = { accent: "#F5A524", mor: "#C084FC", yazi: "#ECEDEE", soluk: "#5F646C", cizgi: "#22252B", mavi: "#60A5FA" };
+  const RENK = { tahmin: "#257de0", olcum: "#f47230", bant: "#cce3fd", yazi: "#191919", yazi2: "#555a63", izgara: "#e7e7e7" };
+  const YAZI = 'system-ui, -apple-system, "Segoe UI", sans-serif', SOL = 56, SAG = 18;
 
   let a = Object.assign({}, VARSAYILAN), tohum = 7, secili = 1, deney = null, cevapAcik = false, sonuc = null;
 
@@ -108,29 +109,29 @@
   }
 
   // Eksenleri çizer, X/Y dönüşümlerini ve çizim alanını döndürür.
-  function eksen(c, w, h, ys) {
-    const p = { l: 50, r: 16, t: 50, b: 26 };
+  function eksen(c, w, h, ys, ust) {
+    const p = { l: SOL, r: SAG, t: ust || 52, b: 30 };
     const X = (k) => p.l + (k / N) * (w - p.l - p.r);
     const Y = (v) => p.t + (1 - (v - ys[0]) / (ys[1] - ys[0])) * (h - p.t - p.b);
-    c.lineWidth = 1; c.font = "10.5px JetBrains Mono, Consolas, monospace";
+    c.lineWidth = 1; c.font = "13px Consolas, monospace";
     tikler(ys[0], ys[1], 4).forEach((v) => {
-      c.strokeStyle = RENK.cizgi; c.beginPath(); c.moveTo(p.l, Y(v)); c.lineTo(w - p.r, Y(v)); c.stroke();
-      c.fillStyle = RENK.soluk; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText(fmt(v, Math.abs(v) < 1 && v !== 0 ? 1 : 0), p.l - 6, Y(v));
+      c.strokeStyle = RENK.izgara; c.beginPath(); c.moveTo(p.l, Y(v)); c.lineTo(w - p.r, Y(v)); c.stroke();
+      c.fillStyle = RENK.yazi2; c.textAlign = "right"; c.textBaseline = "middle"; c.fillText(fmt(v, Math.abs(v) < 1 && v !== 0 ? 1 : 0), p.l - 6, Y(v));
     });
     for (let k = 0; k <= N; k += 10) {
-      c.fillStyle = RENK.soluk; c.textAlign = "center"; c.textBaseline = "top"; c.fillText(k + " s", X(k), h - p.b + 6);
+      c.fillStyle = RENK.yazi2; c.textAlign = "center"; c.textBaseline = "top"; c.fillText(k + " s", X(k), h - p.b + 6);
     }
     if (a.kesinti) {
-      c.fillStyle = "rgba(255,255,255,.04)";
+      c.fillStyle = "rgba(0,0,0,.05)";
       c.fillRect(X(KESINTI[0] - 0.5), p.t, X(KESINTI[1] + 0.5) - X(KESINTI[0] - 0.5), h - p.t - p.b);
-      c.fillStyle = RENK.soluk; c.textAlign = "center"; c.textBaseline = "top";
+      c.fillStyle = RENK.yazi2; c.textAlign = "center"; c.textBaseline = "top"; c.font = "14px " + YAZI;
       c.fillText("ölçüm yok", (X(KESINTI[0]) + X(KESINTI[1])) / 2, p.t + 4);
     }
     return { X: X, Y: Y, p: p, kirp: () => { c.save(); c.beginPath(); c.rect(p.l, p.t, w - p.l - p.r, h - p.t - p.b); c.clip(); } };
   }
 
   function seciliCizgi(c, e, h) {
-    c.strokeStyle = "rgba(236,237,238,.35)"; c.setLineDash([3, 4]);
+    c.strokeStyle = "rgba(25,25,25,.45)"; c.lineWidth = 1.2; c.setLineDash([4, 4]);
     c.beginPath(); c.moveTo(e.X(secili), e.p.t); c.lineTo(e.X(secili), h - e.p.b); c.stroke();
     c.setLineDash([]);
   }
@@ -144,24 +145,24 @@
       m = Math.max(m, Math.abs(adimlar[k].x - g[k]) * 1.05);
       if (k >= 3) m = Math.max(m, Math.sqrt(adimlar[k].P) * 1.05);
     }
-    const e = eksen(c, w, h, [-m, m]);
+    const e = eksen(c, w, h, [-m, m], 70);
     e.kirp();
     // ±√P bandı
-    c.fillStyle = "rgba(245,165,36,.13)"; c.beginPath();
+    c.fillStyle = RENK.bant; c.beginPath();
     for (let k = 0; k <= N; k++) c.lineTo(e.X(k), e.Y(Math.sqrt(adimlar[k].P)));
     for (let k = N; k >= 0; k--) c.lineTo(e.X(k), e.Y(-Math.sqrt(adimlar[k].P)));
     c.fill();
     // gerçek = 0
-    c.strokeStyle = "rgba(236,237,238,.55)"; c.setLineDash([5, 5]);
-    c.beginPath(); c.moveTo(e.X(0), e.Y(0)); c.lineTo(e.X(N), e.Y(0)); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = RENK.yazi; c.lineWidth = 1.5; c.setLineDash([6, 5]);
+    c.beginPath(); c.moveTo(e.X(0), e.Y(0)); c.lineTo(e.X(N), e.Y(0)); c.stroke(); c.setLineDash([]); c.lineWidth = 1;
     // ölçümler
-    c.fillStyle = RENK.mor;
+    c.fillStyle = RENK.olcum; c.strokeStyle = "#fff"; c.lineWidth = 1.5;
     for (let k = 1; k <= N; k++) {
       if (dunya.olcum[k] === null) continue;
-      c.beginPath(); c.arc(e.X(k), e.Y(dunya.olcum[k] - g[k]), 3, 0, 2 * Math.PI); c.fill();
+      c.beginPath(); c.arc(e.X(k), e.Y(dunya.olcum[k] - g[k]), 4.5, 0, 2 * Math.PI); c.fill(); c.stroke();
     }
     // tahmin
-    c.strokeStyle = RENK.accent; c.lineWidth = 2.2; c.beginPath();
+    c.strokeStyle = RENK.tahmin; c.lineWidth = 2.5; c.beginPath();
     for (let k = 0; k <= N; k++) c.lineTo(e.X(k), e.Y(adimlar[k].x - g[k]));
     c.stroke(); c.lineWidth = 1;
     c.restore();
@@ -172,11 +173,13 @@
     const { c, w, h } = hazirla($("kazanc"));
     const e = eksen(c, w, h, [0, 1]), { adimlar } = sonuc, Ks = oturanK(a.Q, a.R);
     e.kirp();
-    c.strokeStyle = "rgba(96,165,250,.7)"; c.setLineDash([5, 5]);
+    c.strokeStyle = RENK.yazi2; c.setLineDash([6, 5]);
     c.beginPath(); c.moveTo(e.X(0), e.Y(Ks)); c.lineTo(e.X(N), e.Y(Ks)); c.stroke(); c.setLineDash([]);
-    c.fillStyle = RENK.mavi; c.textAlign = "right"; c.textBaseline = "bottom"; c.font = "11px Inter, sans-serif";
-    c.fillText("oturan K ≈ " + fmt(Ks), w - e.p.r - 4, e.Y(Ks) - 4);
-    c.strokeStyle = RENK.accent; c.lineWidth = 2; c.beginPath();
+    c.fillStyle = RENK.yazi; c.textAlign = "right"; c.textBaseline = "bottom"; c.font = "14px " + YAZI;
+    const etiket = "oturan K ≈ " + fmt(Ks), gen = c.measureText(etiket).width, ey = e.Y(Ks) - 10;
+    c.fillStyle = "rgba(255,255,255,.9)"; c.fillRect(w - e.p.r - 8 - gen, ey - 18, gen + 8, 20);
+    c.fillStyle = RENK.yazi; c.fillText(etiket, w - e.p.r - 4, ey);
+    c.strokeStyle = RENK.tahmin; c.lineWidth = 2.5; c.beginPath();
     let acik = false;
     for (let k = 1; k <= N; k++) {
       const K = adimlar[k].K;
@@ -184,8 +187,8 @@
       if (acik) c.lineTo(e.X(k), e.Y(K)); else { c.moveTo(e.X(k), e.Y(K)); acik = true; }
     }
     c.stroke(); c.lineWidth = 1;
-    c.fillStyle = RENK.accent;
-    for (let k = 1; k <= N; k++) if (adimlar[k].K !== null) { c.beginPath(); c.arc(e.X(k), e.Y(adimlar[k].K), 2.2, 0, 2 * Math.PI); c.fill(); }
+    c.fillStyle = RENK.tahmin;
+    for (let k = 1; k <= N; k++) if (adimlar[k].K !== null) { c.beginPath(); c.arc(e.X(k), e.Y(adimlar[k].K), 3.2, 0, 2 * Math.PI); c.fill(); }
     c.restore();
     seciliCizgi(c, e, h);
   }
@@ -199,13 +202,13 @@
     const e = eksen(c, w, h, [0, ust]);
     e.kirp();
     // testere: önceki P → P⁻ (öngörü, yukarı) → P (düzeltme, aşağı)
-    c.strokeStyle = RENK.accent; c.lineWidth = 1.8; c.beginPath();
+    c.strokeStyle = RENK.tahmin; c.lineWidth = 2; c.beginPath();
     c.moveTo(e.X(0), e.Y(adimlar[0].P));
     for (let k = 1; k <= N; k++) { c.lineTo(e.X(k), e.Y(adimlar[k].POnce)); c.lineTo(e.X(k), e.Y(adimlar[k].P)); }
     c.stroke(); c.lineWidth = 1;
     c.restore();
-    c.fillStyle = RENK.soluk; c.textAlign = "right"; c.textBaseline = "top"; c.font = "11px Inter, sans-serif";
-    c.fillText("vert_accuracy = √P = " + fmt(Math.sqrt(adimlar[secili].P)) + " m (k = " + secili + ")", w - e.p.r - 4, 30);
+    c.fillStyle = RENK.yazi; c.textAlign = "right"; c.textBaseline = "top"; c.font = "14px " + YAZI;
+    c.fillText("vert_accuracy = √P = " + fmt(Math.sqrt(adimlar[secili].P)) + " m (k = " + secili + ")", w - e.p.r - 4, 34);
     seciliCizgi(c, e, h);
   }
 
@@ -277,8 +280,16 @@
       a = Object.assign({}, VARSAYILAN, d.ayar); tohum = 7; secili = d.secili; cevapAcik = true;
       kaydiricilariGuncelle(); hesapla(); deneyYaz();
       const satir = document.querySelector(`#tablo tr[data-k="${secili}"]`);
-      if (satir) satir.scrollIntoView({ block: "nearest" });
+      tabloKaydir(satir);
     });
+  }
+
+  // Sadece tablonun kendi kutusunu kaydır; yan panel yerinde kalsın.
+  function tabloKaydir(satir) {
+    if (!satir) return;
+    const kap = document.querySelector(".tablokap");
+    const ust = satir.offsetTop - kap.querySelector("thead").offsetHeight;
+    if (ust < kap.scrollTop || satir.offsetTop + satir.offsetHeight > kap.scrollTop + kap.clientHeight) kap.scrollTop = ust - 40;
   }
 
   function ciz() {
@@ -289,16 +300,32 @@
     secili = Math.min(N, Math.max(1, k));
     ciz();
     const satir = document.querySelector(`#tablo tr[data-k="${secili}"]`);
-    if (satir) satir.scrollIntoView({ block: "nearest" });
+    tabloKaydir(satir);
   }
 
   // ---- Olaylar ----
   ["hata", "kazanc", "belirsiz"].forEach((id) => {
     $(id).addEventListener("click", (ev) => {
       const r = ev.currentTarget.getBoundingClientRect();
-      const oran = (ev.clientX - r.left - 50) / (r.width - 50 - 16);
+      const oran = (ev.clientX - r.left - SOL) / (r.width - SOL - SAG);
       sec(Math.round(oran * N));
     });
+  });
+  // Üzerine gelince o adımın değerleri (ipucu kutusu)
+  ["hata", "kazanc", "belirsiz"].forEach((id) => {
+    const cv = $(id), ip = $("ipucu");
+    cv.addEventListener("mousemove", (ev) => {
+      const r = cv.getBoundingClientRect();
+      const k = Math.round((ev.clientX - r.left - SOL) / (r.width - SOL - SAG) * N);
+      if (k < 1 || k > N || !sonuc) { ip.style.display = "none"; return; }
+      const s = sonuc.adimlar[k], g = sonuc.dunya.gercek[k];
+      ip.innerHTML = `k = ${k} s<br>gerçek = ${fmt(g)} m<br>ölçüm z = ${fmt(s.z)}<br>tahmin x = ${fmt(s.x)}<br>K = ${fmt(s.K)} · P = ${fmt(s.P)}`;
+      ip.style.display = "block";
+      const sag = ev.clientX + 16 + ip.offsetWidth > window.innerWidth;
+      ip.style.left = (sag ? ev.clientX - 16 - ip.offsetWidth : ev.clientX + 16) + "px";
+      ip.style.top = (ev.clientY + 14) + "px";
+    });
+    cv.addEventListener("mouseleave", () => { ip.style.display = "none"; });
   });
   $("tablo").addEventListener("click", (ev) => { const tr = ev.target.closest("tr"); if (tr) sec(+tr.dataset.k); });
   $("geri").addEventListener("click", () => sec(secili - 1));
