@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalman Simülatörü (1B yükseklik)</title>
+<style>
+  /* Açık tema, okunaklılık öncelikli: koyu yazı / beyaz zemin, en küçük yazı 13px. */
+  :root {
+    color-scheme: light;
+    --sayfa: #f4f5f7; --yuzey: #ffffff; --derin: #f9f9f9;
+    --cizgi: #e2e4e8; --cizgi2: #c9ccd2;
+    --yazi1: #191919; --yazi2: #555a63;
+    --tahmin: #257de0; --tahmin-bant: #cce3fd; --olcum: #f47230; --vurgu: #1757ac;
+    --iyi-zemin: #e8f6ea; --iyi-cizgi: #8fd19a; --iyi-yazi: #0f4d1a;
+    --yazi: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--sayfa); color: var(--yazi1); font: 15px/1.5 var(--yazi); overflow: hidden; }
+  #app { display: grid; grid-template-columns: 1fr 500px; height: 100vh; }
+
+  #sahne { display: grid; grid-template-rows: 1fr 270px; gap: 14px; padding: 16px; min-width: 0; }
+  #alt { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+  .cerceve { position: relative; min-height: 0; background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 12px; overflow: hidden; }
+  .cerceve canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; }
+  .baslik { position: absolute; left: 16px; top: 10px; font-size: 16px; font-weight: 600; color: var(--yazi1); pointer-events: none; }
+  .baslik small { font-weight: 400; color: var(--yazi2); font-size: 14px; margin-left: 6px; }
+  .lejant { position: absolute; left: 16px; top: 36px; display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; color: var(--yazi2); pointer-events: none; }
+  .lejant i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .lejant i.cizgi { width: 18px; height: 3px; border-radius: 2px; vertical-align: 3px; }
+  #ipucu { position: fixed; pointer-events: none; background: var(--yuzey); border: 1px solid var(--cizgi2); border-radius: 8px; padding: 8px 10px; font: 13.5px/1.5 var(--mono); color: var(--yazi1); box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; z-index: 5; white-space: nowrap; }
+
+  #yan { background: var(--yuzey); border-left: 1px solid var(--cizgi); padding: 22px 20px; overflow-y: auto; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+  .alt { color: var(--yazi2); font-size: 14.5px; margin-bottom: 18px; }
+  .kart { border: 1px solid var(--cizgi); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .kart h2 { font-size: 17px; font-weight: 650; margin: 0 0 12px; color: var(--yazi1); }
+
+  .dugmeler { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dugme { background: var(--yuzey); color: var(--yazi1); border: 1px solid var(--cizgi2); border-radius: 8px; padding: 7px 13px; font: 500 14.5px var(--yazi); cursor: pointer; }
+  .dugme:hover { border-color: var(--tahmin); color: var(--vurgu); }
+  .dugme.on, .dugme.on:hover { background: var(--vurgu); border-color: var(--vurgu); color: #fff; }
+
+  .kaydirici { display: grid; grid-template-columns: 1fr 130px 80px; align-items: center; gap: 10px; margin: 10px 0; font-size: 14.5px; }
+  input[type=range] { width: 100%; accent-color: var(--vurgu); }
+  .kaydirici input[type=number] { width: 100%; border: 1px solid var(--cizgi2); border-radius: 6px; padding: 5px 7px; font: 14px var(--mono); color: var(--yazi1); }
+
+  .tablokap { max-height: 300px; overflow-y: auto; border: 1px solid var(--cizgi); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--cizgi); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { position: sticky; top: 0; background: var(--derin); color: var(--yazi2); font-weight: 600; }
+  td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  #tablo tr { cursor: pointer; }
+  #tablo tr:hover { background: #f1f5fb; }
+  #tablo tr.secili { background: #dcebfc; font-weight: 600; }
+  .sonuk { color: var(--yazi2) !important; }
+
+  .formul { font: 14.5px/1.8 var(--mono); }
+  .formul .bas { font: 600 14px var(--yazi); color: var(--yazi2); margin-top: 8px; }
+  .formul b { color: var(--vurgu); }
+  .gezin { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 15px; font-weight: 600; }
+  .gezin span { flex: 1; text-align: center; }
+
+  .soru { font-size: 15px; margin: 12px 0 10px; }
+  .soru b { color: var(--vurgu); }
+  .cevap { border-radius: 8px; padding: 10px 12px; font-size: 14.5px; margin-top: 8px; border: 1px solid var(--iyi-cizgi); background: var(--iyi-zemin); color: var(--iyi-yazi); }
+  .satir { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 14.5px; margin: 6px 0; }
+  .satir span:first-child { color: var(--yazi2); }
+  .satir span:last-child { font: 600 14.5px var(--mono); text-align: right; }
+  .not { color: var(--yazi2); font-size: 14px; margin-top: 10px; }
+
+  @media (max-width: 1100px) {
+    html, body { overflow: auto; }
+    #app { grid-template-columns: 1fr; height: auto; }
+    #sahne { grid-template-rows: 60vh 270px; }
+    #yan { border-left: none; border-top: 1px solid var(--cizgi); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sahne">
+    <div class="cerceve">
+      <canvas id="hata"></canvas>
+      <div class="baslik">Hata<small>değer − gerçek yükseklik (m)</small></div>
+      <div class="lejant">
+        <span><i class="cizgi" style="background:#191919"></i>gerçek (0 çizgisi)</span>
+        <span><i style="background:#f47230"></i>ölçüm z</span>
+        <span><i class="cizgi" style="background:#257de0"></i>Kalman tahmini x</span>
+        <span><i style="background:#cce3fd;border-radius:3px"></i>±√P bandı (filtrenin "eminim" aralığı)</span>
+      </div>
+    </div>
+    <div id="alt">
+      <div class="cerceve">
+        <canvas id="kazanc"></canvas>
+        <div class="baslik">K<small>Kalman kazancı</small></div>
+      </div>
+      <div class="cerceve">
+        <canvas id="belirsiz"></canvas>
+        <div class="baslik">P<small>belirsizlik (m²) · öngörü ↑ düzeltme ↓</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="yan">
+    <h1>Kalman Simülatörü (1B)</h1>
+    <div class="alt">Görev 4 · Yüksekliği tek boyutlu Kalman filtresiyle izleme. Gösterim elle hesaplarla aynı: x⁻, P⁻, K, x, P.</div>
+
+    <div class="kart">
+      <h2>Deneyler: önce tahmin et</h2>
+      <div class="dugmeler" id="deneyler"></div>
+      <div id="deneyIcerik"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Seçili adım</h2>
+      <div class="gezin">
+        <button class="dugme" id="geri">◀</button>
+        <span id="adimBaslik"></span>
+        <button class="dugme" id="ileri">▶</button>
+      </div>
+      <div class="formul" id="formul"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Adım tablosu</h2>
+      <div class="tablokap">
+        <table>
+          <thead><tr><th>k</th><th>x⁻</th><th>P⁻</th><th>z</th><th>K</th><th>x</th><th>P</th></tr></thead>
+          <tbody id="tablo"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="kart">
+      <h2>Filtrenin ayarı (varsayımları)</h2>
+      <div id="filtreKaydiricilar"></div>
+      <div class="not">Q ve R filtrenin dünya hakkındaki varsayımı. Aşağıdaki gerçek değerlerle aynıysa filtre doğru ayarlıdır.</div>
+    </div>
+
+    <div class="kart">
+      <h2>Gerçek dünya</h2>
+      <div id="dunyaKaydiricilar"></div>
+      <div class="dugmeler" style="margin-top:12px">
+        <button class="dugme" id="kesinti">Ölçüm kesintisi (25–40. s)</button>
+        <button class="dugme" id="yeniGurultu">Yeni gürültü</button>
+        <button class="dugme" id="sifirla">Sıfırla</button>
+      </div>
+    </div>
+
+    <div class="kart">
+      <h2>Özet</h2>
+      <div id="ozet"></div>
+    </div>
+  </div>
+</div>
+<div id="ipucu"></div>
+<script src="js/kalman.js"></script>
+<script src="js/simulasyon.js"></script>
+</body>
+</html>
