@@ -19,7 +19,7 @@ const ORNEKLER = [
   { ad: "2 · Bozuk, 3 beacon", secili: "B2", kur: () => { sadece("B2", "B3", "B5"); bc("B2").aykiri = 2; },
     metin: "<b>B2 2 m fazla ölçüyor; 3 beacon + barometre.</b> 1 fazla ölçüm: test tutarsızlığı <b>görür</b> ama hangi beacon olduğunu söyleyemez, artıklar hepsine dağılır. Güvenli seçim: fix yok." },
   { ad: "3 · Bozuk, 4 beacon", secili: "B2", kur: () => { bc("B1").aktif = false; bc("B2").aykiri = 2; },
-    metin: "<b>Aynı hata, 4 beacon.</b> 2 fazla ölçüm: her beacon sırayla çıkarılır; yalnızca B2 dışarıdayken kalan grup tutarlı → <b>B2 atılır</b>. Kalan 3 beacon ile Hafta 9 kuralı fix_type 2 der; EKF3 ise ≥ 3 ister (açık konu)." },
+    metin: "<b>Aynı hata, 4 beacon.</b> 2 fazla ölçüm: her beacon sırayla çıkarılır; yalnızca B2 dışarıdayken kalan grup tutarlı → <b>B2 atılır</b>. Kalan 3 beacon ile fix_type 3 gönderilir, ama fazla ölçüm az olduğu için horiz_accuracy 2 katı bildirilir." },
   { ad: "4 · Barometre yok", secili: "B3", kur: () => { durum.ayar.baro = false; },
     metin: "<b>Barometre kapalı.</b> Beacon'lar aynı yükseklikte → VDOP ≈ 2, dikey belirsizlik yataydan büyük. Beacon'ları kapatıp 3'e indir: fazla ölçüm kalmaz, test yapılamaz." },
   { ad: "5 · UWB + LoRa", secili: "B5", kur: () => { bc("B5").tur = "LoRa"; durum.gurultu.B5 = 1.3; },
@@ -28,7 +28,7 @@ const ORNEKLER = [
     kur: () => { [1.5, 0.9, 1.2, 0.6, 1.8].forEach((v, i) => durum.beaconlar[i].anten = v); durum.ayar.kalibrasyon = false; },
     metin: "<b>Her beacon'ın anten gecikmesi farklı (0,6–1,8 m), kalibrasyon kapalı.</b> Bütün mesafeler uzun: tek bir suçlu yok, test birden fazla hata der, fix yok. <b>Kalibrasyon: uygula</b> ile bilinen gecikmeler önceden düşülür ve sorun kalkar." },
   { ad: "7 · 2 beacon", secili: "B3", kur: () => sadece("B3", "B5"),
-    metin: "<b>Yalnızca B3 ve B5 + barometre.</b> 3 denklem, 3 bilinmeyen: fazla ölçüm yok. İki çember iki noktada kesişir; çözücü yanlış olanı bulabilir (ana haritaya bak). fix_type 1. Sıkı bağlı EKF bu iki mesafeyi yine kullanır (Görev 4)." },
+    metin: "<b>Yalnızca B3 ve B5 + barometre.</b> 3 denklem, 3 bilinmeyen: fazla ölçüm yok. İki çember iki noktada kesişir; çözücü yanlış olanı bulabilir (ana haritaya bak). fix_type 1. Mesafeler tek tek EKF'e girseydi (sıkı bağlı) bu iki mesafe yine kullanılabilirdi." },
   { ad: "8 · GPS spoofing", secili: "B3", kur: () => { durum.ayar.gpsKayma = 30; },
     metin: "<b>Sahte GPS konumu 30 m kaydırıyor.</b> GPS filtreye girmiyor, beacon çözümüyle karşılaştırılıyor: fark eşiği (≈ 3·√(hacc² + 2,5²)) aşınca alarm. Kaydırıcıyı 0'dan yavaşça artır: yavaş çeken spoofer da eşiği geçince yakalanır." },
 ];
@@ -68,7 +68,7 @@ function hesapla() {
   const sonuc = butunluk(olcumler, durum.ayar.agirlikli);
   const c = sonuc.cozum;
   const kullanilan = sonuc.kullanilan || olcumler;
-  const geo = dop(durum.ucak, kullanilan);
+  const geo = dop(c ? c.x : durum.ucak, kullanilan);
   const s = SIGMA_GPS / Math.SQRT2;
   const gps = { x: durum.ucak.x + durum.ayar.gpsKayma + s * durum.gurultu.gpsX, y: durum.ucak.y + s * durum.gurultu.gpsY };
   // Her beacon ölçümünün son çözüme göre artığı (atılanlar dahil)
@@ -78,7 +78,7 @@ function hesapla() {
     const v = (o.tur === "baro" ? o.z : o.d) - tahmin;
     artik[o.id] = { v, vNorm: v / o.sigma };
   }
-  return { olcumler, sonuc, c, geo, gps, artik, fix: fixTipi(sonuc) };
+  return { olcumler, sonuc, c, geo, gps, artik, fix: fixTipi(sonuc), carpan: dogrulukCarpani(sonuc) };
 }
 const hacc = c => c ? Math.sqrt(c.P[0][0] + c.P[1][1]) : NaN;
 const vacc = c => c ? Math.sqrt(Math.max(c.P[2][2], 0)) : NaN;
@@ -455,6 +455,7 @@ function testCiz(h) {
     const e = Math.hypot(s.ilkCozum.x.x - durum.ucak.x, s.ilkCozum.x.y - durum.ucak.y);
     html += `<div class="not">Ayıklamadan önceki çözümün yatay hatası: <code>${f(e, 2)} m</code></div>`;
   }
+  if (!durum.ayar.agirlikli && dof >= 1) html += `<div class="not">Ağırlık eşitken çözüm en iyi çözüm değildir; T ki-kare dağılımına tam uymaz, test yaklaşıktır.</div>`;
   $("test").innerHTML = html;
 }
 
@@ -468,7 +469,7 @@ function ciktiCiz(h) {
     const llh = enudenLlh(c.x);
     html += `<div class="satir"><span>lat · lon (× 10⁷)</span><span>${Math.round(llh.enlem * 1e7)} · ${Math.round(llh.boylam * 1e7)}</span></div>` +
       `<div class="satir"><span>alt (m)</span><span>${f(llh.h, 2)}</span></div>` +
-      `<div class="satir"><span>horiz_accuracy · vert_accuracy (m)</span><span>${f(hacc(c), 3)} · ${f(vacc(c), 3)}</span></div>` +
+      `<div class="satir"><span>horiz_accuracy · vert_accuracy (m)</span><span>${f(hacc(c) * h.carpan, 3)} · ${f(vacc(c) * h.carpan, 3)}</span></div>` +
       `<div class="satir"><span>hdop · vdop</span><span>${f(h.geo.hdop, 2)} · ${f(h.geo.vdop, 2)}</span></div>` +
       `<div class="satir"><span>yaw</span><span>0 (bilinmiyor)</span></div>`;
     const gercekHata = Math.hypot(c.x.x - durum.ucak.x, c.x.y - durum.ucak.y);
@@ -476,8 +477,8 @@ function ciktiCiz(h) {
   } else {
     html += `<div class="not">Konum yoksa susma: <code>fix_type = 1</code> gönderilir, yoksa kart 4 s boyunca son konumu geçerli sanır.</div>`;
   }
-  if (ft === 2) html += `<div class="sonuc uyari">Hafta 9 kuralı 3 beacon'da fix_type 2 der. ArduPilot EKF3 ise GPS konumunu yalnızca fix_type ≥ 3 iken kullanır: bu çevrimde konumumuz yok sayılır. Ekiple konuşulacak.</div>`;
-  html += `<div class="not">Orijin B4 köşesi: 41,000000° K, 29,000000° D, 50 m (Görev 1 örneği; geoid farkı N = 0 alındı). horiz_accuracy kovaryanstan: √(Pxx + Pyy).</div>`;
+  if (c && ft === 3 && h.carpan > 1) html += `<div class="sonuc uyari">3 beacon: fazla ölçüm az. fix_type 3 gönderilir (EKF3 daha düşüğünü kullanmaz), güvenin düşük olduğu horiz_accuracy 2 katı bildirilerek söylenir.</div>`;
+  html += `<div class="not">Orijin B4 köşesi: 41,0082° K, 28,9784° D, 85 m (aircraft/konum ile aynı; geoid farkı N = 0 alındı). horiz_accuracy kovaryanstan: √(Pxx + Pyy), 3 beacon'da × 2.</div>`;
   $("cikti").innerHTML = html;
 }
 
@@ -485,7 +486,7 @@ function gpsCiz(h) {
   const c = h.c;
   if (!c || h.fix === 1) { $("gps").innerHTML = `<div class="sonuc uyari">Güvenilir beacon çözümü yok (fix_type 1): karşılaştırma yapılmaz, yoksa yanlış alarm çıkar.</div>`; return; }
   const fark = Math.hypot(h.gps.x - c.x.x, h.gps.y - c.x.y);
-  const esik = 3 * Math.sqrt(hacc(c) ** 2 + SIGMA_GPS ** 2);
+  const esik = 3 * Math.sqrt((hacc(c) * h.carpan) ** 2 + SIGMA_GPS ** 2);
   const alarm = fark > esik;
   $("gps").innerHTML =
     `<div class="satir"><span>|GPS − beacon çözümü|</span><span class="${alarm ? "kotu" : "iyi"}">${f(fark, 2)} m</span></div>` +

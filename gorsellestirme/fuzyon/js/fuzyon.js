@@ -13,7 +13,7 @@ const BEACONLAR = [
 const SIGMA = { UWB: 0.1, LoRa: 10 };   // mesafe ölçüm gürültüsü (m)
 const SIGMA_BARO = 0.5;                  // barometre yüksekliği (m)
 const SIGMA_GPS = 2.5;                   // GPS yatay hatası (m)
-const ORIJIN = { enlem: 41, boylam: 29, h: 50 };   // B4 köşesi (Görev 1 örneği)
+const ORIJIN = { enlem: 41.0082, boylam: 28.9784, h: 85 };   // B4 köşesi; aircraft/konum/donusum.py ile aynı
 
 // Ki-kare eşikleri, olasılık %99,73 (tek boyutta 3σ'nın karşılığı). İndis = serbestlik derecesi.
 const KI_KARE = [NaN, 9.00, 11.83, 14.16, 16.25, 18.21, 20.06, 21.85];
@@ -150,6 +150,7 @@ function butunluk(olcumler, agirlikli) {
 }
 
 // ---------- geometri (DOP) ----------
+// konum: tahmin edilen konum (gerçek modülde gerçek konum bilinmez)
 function dop(ucak, olcumler) {
   const bs = olcumler.filter(o => o.tur === "beacon");
   if (bs.length < 3) return { hdop: NaN, vdop: NaN };
@@ -164,11 +165,19 @@ function dop(ucak, olcumler) {
   return { hdop: Math.sqrt(Q[0][0] + Q[1][1]), vdop: Math.sqrt(Math.max(Q[2][2], 0)) };
 }
 
-// fix_type (Hafta 9 kuralı): ≥4 → 3, 3 → 2, <3 → 1. Çözülemeyen tutarsızlıkta 1.
+// fix_type (aircraft/konum ile aynı kural): ≥ 3 beacon → 3, < 3 → 1. Çözülemeyen tutarsızlıkta 1.
+// ArduPilot EKF3 fix_type 3'ün altındaki konumu kullanmaz; 3 beacon'daki düşük güven
+// fix_type ile değil horiz_accuracy ile bildirilir (bkz. dogrulukCarpani).
 function fixTipi(sonuc) {
   if (!sonuc.cozum || sonuc.durum === "tespit" || sonuc.durum === "coklu") return 1;
   const n = sonuc.kullanilan.filter(o => o.tur === "beacon").length;
-  return n >= 4 ? 3 : n === 3 ? 2 : 1;
+  return n >= 3 ? 3 : 1;
+}
+
+// 3 beacon'da fazla ölçüm az: hata payı 2 katı bildirilir (aircraft/konum ile aynı)
+function dogrulukCarpani(sonuc) {
+  const n = (sonuc.kullanilan || []).filter(o => o.tur === "beacon").length;
+  return n < 4 ? 2 : 1;
 }
 
 // ---------- ENU -> enlem/boylam/yükseklik (WGS-84) ----------
@@ -204,6 +213,6 @@ function enudenLlh({ x, y, z }) {
 }
 
 if (typeof module !== "undefined") module.exports = {
-  BEACONLAR, SIGMA, SIGMA_BARO, SIGMA_GPS, KI_KARE, olcumUret, coz, butunluk, dop, fixTipi, enudenLlh,
+  BEACONLAR, SIGMA, SIGMA_BARO, SIGMA_GPS, KI_KARE, olcumUret, coz, butunluk, dop, fixTipi, dogrulukCarpani, enudenLlh,
   tohumluRastgele, normalUret, mesafe3B,
 };

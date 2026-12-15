@@ -191,13 +191,20 @@ ArduPilot'un `GPS_INPUT` işleyen kodu okundu (master dalı, Kasım 2026):
 - `satellites_visible` = kullanılan beacon sayısı, `hdop`/`vdop` doğrudan (×100 yok).
 - **SITL'de test edilmesi gereken:** EKF3'ün fix_type 2 (2B) gelince GPS'i kullanıp kullanmadığı; 3 beacon durumunda bu yüzden fix_type 3 + büyük `horiz_accuracy` öneriliyor, deneyle doğrulanmalı.
 
-## 7. Kararlar.md #7 için sonuç
+## 7. Kararlar.md #7 için iki seçenek (ekip kararı bekleniyor)
 
-Füzyon, #7'de yazdığı gibi **modülde** yapılır: beacon mesafeleri **tek tek** modülün EKF'ine ölçüm olarak girer, modül sonucu `GPS_INPUT` ile uçuş kartına verir. Uçuş kartının EKF3'ü bu konumu kendi IMU'suyla bir kez daha birleştirir.
+`kararlar.md` #7 konumun modülde EKF ile hesaplanacağını söylüyor, ama mesafelerin filtreye nasıl gireceğini söylemiyor. İki seçenek var:
 
-Bu araştırmadan çıkan gerekçe: paket kaybı yüzünden bazı çevrimlerde yalnızca 1–2 cevap gelir (§5). Mesafeler doğrudan filtreye girdiğinde bu tek tek ölçümler de konumu düzeltir; önce konumu çözüp sonra filtreye vermek her çevrimde en az 3–4 geçerli ölçüm isterdi.
+- **Gevşek bağlı yapı** (modül önce konumu çözer, konumu filtreye verir): basit, adım adım test edilir, ArduPilot'a dokunulmaz, `horiz_accuracy` ile güven bildirilir. Ama her çevrimde **en az 3–4 geçerli ölçüm** ister. 1–2 ölçümlük çevrimler boşa gider.
+- **Sıkı bağlı yapı** (mesafeler tek tek doğrudan EKF'e girer): 1–2 ölçüm bile konumu düzeltir, ama IMU'nun modüle bağlanması gerekir ve hata ayıklaması daha zordur.
 
-Ayrıca:
+İlk öneri (Ahmet, 28 Kasım): ilk aşamada gevşek bağlı yapı + `GPS_INPUT`; testlerde eksik çevrim oranı yüksek çıkarsa sıkı bağlıya geçiş ham ölçüm kayıtlarıyla değerlendirilir.
+
+Görev 3 önerisi (Kerem, 6 Aralık): paket kaybı yüzünden 1–2 cevaplı çevrimler sık olacağı (§5) ve kendi filtremizi yazacağımız için doğrudan sıkı bağlı yapı. Görev 3 ve 4 belgeleri bu varsayımla yazıldı; gevşek bağlı seçilirse aynı EKF'e mesafe yerine konum ölçümü girer.
+
+**Karar:** toplantıda verilecek. Birlikte konuşulacak: IMU modüle nereden gelecek (uçuş kartından MAVLink ile mi, modül üstü sensör mü)?
+
+Hangi yapı seçilirse seçilsin:
 
 1. Planlama modülü yerleşimi k = 4 yerine paket kaybını hesaba katarak (ör. çoğu noktada 5–6 görünür beacon) yapsın.
 2. Modül ham ölçümleri (beacon id, mesafe, kalite, zaman) kaydetsin; filtre ayarı ve testler bu kayıtlarla yapılır.
