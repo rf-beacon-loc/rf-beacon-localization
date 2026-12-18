@@ -4,8 +4,6 @@ Bu belge, çalışırken akla gelen ve henüz karara bağlanmamış fikirleri to
 
 ## Fikir 1: Modül çıkışı NMEA yerine GPS_INPUT
 
-> **Durum: kabul edildi (Aralık 2026).** Çıkış `GPS_INPUT`, füzyon uçuş kartının EKF3'ünde; NMEA yalnızca yedek. Bkz. [`kararlar.md`](kararlar.md) #7.
-
 Öneri: modül konumu uçuş kartına MAVLink GPS_INPUT (#232) mesajıyla göndersin; NMEA seçenek olarak kalsın. Raporlarda şu an çıkış NMEA (GGA/RMC), GPS_INPUT alternatif olarak yazılı.
 
 |  | NMEA | GPS_INPUT |
@@ -32,8 +30,8 @@ Bu belge, çalışırken akla gelen ve henüz karara bağlanmamış fikirleri to
 
 **Karar verilecekler:**
 
-- [x] Ekip: GPS_INPUT birincil çıkış olsun mu?
-- [x] NMEA seçenek olarak kalsın mı (çıkış katmanı)? Yalnızca yedek.
+- [ ] Ekip: GPS_INPUT birincil çıkış olsun mu?
+- [ ] NMEA seçenek olarak kalsın mı (çıkış katmanı)?
 - [ ] Hocaya bildirilecek
 
 ## Fikir 2: SITL'de GPS_INPUT ile sahte beacon prototipi

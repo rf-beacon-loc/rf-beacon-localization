@@ -35,6 +35,6 @@ Sonuçların yorumu: [`docs/calisma-notlari/gazebo_drone_simulasyonu.md`](../doc
 - [ ] GPS glitch / spoofing demosu (`SIM_GPS_GLITCH_X/Y`; yeni sürümlerde `SIM_GPS1_GLTCH_X/Y` olabilir, `param show SIM_GPS1_*` ile bakın)
 - [ ] Planlama çıktısından beacon modelli Gazebo dünyası üretme
 - [ ] RF ölçüm modeli: mesafeye bağlı gürültü, menzil dışı kayıp, NLOS pozitif sapma, saat kayması
-- [ ] Konum çıktısını `GPS_INPUT` ile SITL'e verme
+- [ ] Konum çıktısını NMEA veya `GPS_INPUT` ile SITL'e verme
 
 Ayrıntılı notlar: [`docs/calisma-notlari/gazebo_drone_simulasyonu.md`](../docs/calisma-notlari/gazebo_drone_simulasyonu.md)

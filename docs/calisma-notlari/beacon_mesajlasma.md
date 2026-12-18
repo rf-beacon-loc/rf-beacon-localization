@@ -204,7 +204,7 @@ Bu araştırma Kerem'in önerisini (modül yalnızca konumu çözsün, `GPS_INPU
 2. Planlama modülü yerleşimi k = 4 yerine paket kaybını hesaba katarak (ör. çoğu noktada 5–6 görünür beacon) yapsın.
 3. Modül ham ölçümleri (beacon id, mesafe, kalite, zaman) kaydetsin; testlerde eksik çevrim oranı yüksek çıkarsa sıkı bağlı yapıya geçiş bu kayıtlarla değerlendirilsin.
 
-Öneri kabul edildi; kararlar.md #7 ve aircraft/README.md'deki akış güncellendi (Aralık 2026); TÜBİTAK önerisindeki "EKF modülde, çıkış NMEA" ifadesinin değiştiği ara raporda gerekçesiyle yazılır.
+Bu öneri kabul edilirse kararlar.md #7 ve aircraft/README.md'deki akış güncellenir; TÜBİTAK önerisindeki "EKF modülde, çıkış NMEA" ifadesinin değiştiği ara raporda gerekçesiyle yazılır.
 
 ## 8. Açık sorular / ölçülmesi gerekenler
 
