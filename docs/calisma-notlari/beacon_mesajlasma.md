@@ -191,20 +191,18 @@ ArduPilot'un `GPS_INPUT` işleyen kodu okundu (master dalı, Kasım 2026):
 - `satellites_visible` = kullanılan beacon sayısı, `hdop`/`vdop` doğrudan (×100 yok).
 - **SITL'de test edilmesi gereken:** EKF3'ün fix_type 2 (2B) gelince GPS'i kullanıp kullanmadığı; 3 beacon durumunda bu yüzden fix_type 3 + büyük `horiz_accuracy` öneriliyor, deneyle doğrulanmalı.
 
-## 7. Kararlar.md #7 için iki seçenek (ekip kararı bekleniyor)
+## 7. Füzyon yapısı: gevşek bağlı (kararlar.md #7)
 
-`kararlar.md` #7 konumun modülde EKF ile hesaplanacağını söylüyor, ama mesafelerin filtreye nasıl gireceğini söylemiyor. İki seçenek var:
+**Karar (Aralık 2026):** gevşek bağlı yapı. Modül her çevrimde konumu en küçük kareler ile çözer ve doğruluğuyla birlikte `GPS_INPUT` ile verir; IMU + barometre + konum füzyonunu uçuş kartının EKF3'ü yapar (`kararlar.md` #7).
 
-- **Gevşek bağlı yapı** (modül önce konumu çözer, konumu filtreye verir): basit, adım adım test edilir, ArduPilot'a dokunulmaz, `horiz_accuracy` ile güven bildirilir. Ama her çevrimde **en az 3–4 geçerli ölçüm** ister. 1–2 ölçümlük çevrimler boşa gider.
-- **Sıkı bağlı yapı** (mesafeler tek tek doğrudan EKF'e girer): 1–2 ölçüm bile konumu düzeltir, ama IMU'nun modüle bağlanması gerekir ve hata ayıklaması daha zordur.
+İki yapı karşılaştırıldı:
 
-İlk öneri (Ahmet, 28 Kasım): ilk aşamada gevşek bağlı yapı + `GPS_INPUT`; testlerde eksik çevrim oranı yüksek çıkarsa sıkı bağlıya geçiş ham ölçüm kayıtlarıyla değerlendirilir.
+- **Gevşek bağlı yapı** (seçilen; modül önce konumu çözer, konum filtreye girer): basit, adım adım test edilir, ArduPilot'a dokunulmaz, `horiz_accuracy` ile güven bildirilir, IMU modüle gerekmez. Ama her çevrimde **en az 3–4 geçerli ölçüm** ister; 1–2 ölçümlük çevrimlerde konum çıkmaz (`fix_type = 1`).
+- **Sıkı bağlı yapı** (mesafeler tek tek doğrudan modüldeki bir EKF'e girer): 1–2 ölçüm bile konumu düzeltir, ama IMU'nun modüle bağlanması ve kendi EKF'imizin yazılması gerekir; hata ayıklaması daha zordur.
 
-Görev 3 önerisi (Kerem, 6 Aralık): paket kaybı yüzünden 1–2 cevaplı çevrimler sık olacağı (§5) ve kendi filtremizi yazacağımız için doğrudan sıkı bağlı yapı. Görev 3 ve 4 belgeleri bu varsayımla yazıldı; gevşek bağlı seçilirse aynı EKF'e mesafe yerine konum ölçümü girer.
+Gevşek bağlı yapı Ahmet'in 28 Kasım önerisidir. Sıkı bağlı yapı Görev 3'te (Kerem, 6 Aralık) paket kaybı yüzünden 1–2 cevaplı çevrimlerin sık olabileceği (§5) gerekçesiyle önerilmişti. Testlerde eksik çevrim oranı yüksek çıkarsa sıkı bağlıya geçiş, ikinci dönemde kaydedilen ham ölçümlerle değerlendirilecek. Görev 3 belgesi (`Fuzyon_Girdi_Cikti_Parametre.pdf`) bu karara göre güncellendi ve iki yapıyı karşılaştırmalı anlatır.
 
-**Karar:** toplantıda verilecek. Birlikte konuşulacak: IMU modüle nereden gelecek (uçuş kartından MAVLink ile mi, modül üstü sensör mü)?
-
-Hangi yapı seçilirse seçilsin:
+Her iki durumda da:
 
 1. Planlama modülü yerleşimi k = 4 yerine paket kaybını hesaba katarak (ör. çoğu noktada 5–6 görünür beacon) yapsın.
 2. Modül ham ölçümleri (beacon id, mesafe, kalite, zaman) kaydetsin; filtre ayarı ve testler bu kayıtlarla yapılır.
