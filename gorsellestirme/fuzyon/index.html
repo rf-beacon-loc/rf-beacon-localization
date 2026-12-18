@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Füzyon Simülatörü (anlık)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f4f5f7; --panel: #ffffff; --kart: #ffffff; --derin: #f9f9f9;
+    --cizgi: #e2e4e8; --cizgi2: #c9ccd2;
+    --text: #191919; --muted: #555a63; --soluk: #6b7079; --accent: #1757ac;
+    --mavi: #257de0; --yesil: #0a8a23; --kirmizi: #d62f30; --mor: #6a4ce2;
+    --yazi: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: Consolas, "Cascadia Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--yazi); font-size: 15px; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  #app { display: grid; grid-template-columns: 1fr 450px; height: 100vh; }
+
+  /* Sahne */
+  #sahne { position: relative; display: grid; grid-template-rows: 1fr 270px; gap: 14px; padding: 16px; min-width: 0;
+           background: var(--bg); }
+  #alt { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-height: 0; }
+  .cerceve { position: relative; min-height: 0; background: rgba(255,255,255,.95); border: 1px solid var(--cizgi); border-radius: 16px; overflow: hidden; }
+  .cerceve canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+  #harita { cursor: grab; } #harita.tutuldu { cursor: grabbing; }
+  .rozet { position: absolute; left: 14px; top: 12px; font: 600 13.5px var(--yazi); color: var(--muted); display: flex; align-items: center; gap: 8px; pointer-events: none; }
+  .rozet::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  #aciklama { position: absolute; right: 14px; top: 12px; max-width: 320px; background: rgba(255,255,255,.95); border: 1px solid var(--cizgi2); border-radius: 14px; padding: 11px 14px; font-size: 15px; line-height: 1.55; color: #2b2f36; backdrop-filter: blur(12px); box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
+  #aciklama b { color: var(--accent); font-weight: 600; }
+  #ipucu { position: absolute; left: 14px; bottom: 10px; font-size: 14px; color: var(--soluk); pointer-events: none; }
+  .lejant { position: absolute; left: 14px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 12px; font-size: 13.5px; color: var(--muted); pointer-events: none; }
+  .lejant i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+  /* Panel */
+  #yan { background: var(--panel); border-left: 1px solid var(--cizgi); padding: 22px 18px; overflow-y: auto; }
+  #yan::-webkit-scrollbar { width: 8px; } #yan::-webkit-scrollbar-thumb { background: var(--cizgi2); border-radius: 8px; }
+  h1 { font-size: 19.0px; font-weight: 700; letter-spacing: -.01em; margin: 0 0 4px; }
+  .alt { color: var(--soluk); font-size: 14px; line-height: 1.5; margin-bottom: 18px; }
+  .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 14px 14px 12px; margin-bottom: 12px; }
+  .kart h2 { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--muted); margin: 0 0 12px; }
+  .kart h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  .dugmeler { display: flex; flex-wrap: wrap; gap: 6px; }
+  .dugme { background: transparent; color: #2b2f36; border: 1px solid var(--cizgi2); border-radius: 999px; padding: 5px 12px; font: 500 14.5px var(--yazi); cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+  .dugme:hover { border-color: var(--accent); color: var(--accent); }
+  .dugme.on, .dugme.on:hover { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+  .secim { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 10px; margin: 7px 0; font-size: 15.5px; color: #2b2f36; }
+
+  .kaydirici { display: grid; grid-template-columns: 150px 1fr 74px; align-items: center; gap: 10px; margin: 8px 0; font-size: 15.5px; color: #2b2f36; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; background: var(--cizgi2); border-radius: 4px; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: var(--text); border: 3px solid var(--accent); cursor: pointer; }
+  .kaydirici input[type=number] { width: 100%; background: var(--derin); color: var(--text); border: 1px solid var(--cizgi2); border-radius: 8px; padding: 5px 8px; font: 12.5px var(--mono); outline: none; }
+  .kaydirici input[type=number]:focus { border-color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+  th, td { padding: 6px 5px; border-bottom: 1px solid var(--cizgi); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--soluk); font-weight: 600; font-size: 13.5px; }
+  td { font-family: var(--mono); color: #2b2f36; }
+  td:first-child { font-family: var(--yazi); font-weight: 600; color: var(--text); }
+  #tablo tr { cursor: pointer; transition: background .12s; }
+  #tablo tr:hover { background: rgba(0,0,0,0.054); }
+  #tablo tr.secili { background: rgba(23,87,172,0.09); }
+  #tablo tr.secili td:first-child { color: var(--accent); }
+  .iyi { color: var(--yesil) !important; } .kotu { color: var(--kirmizi) !important; } .sonuk { color: var(--soluk) !important; } .uyari { color: var(--accent) !important; }
+  .etiket { font: 600 13.5px var(--yazi); padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; }
+
+  .duzenle { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--cizgi2); }
+  .duzenle .baslik { font-size: 14.5px; color: var(--muted); margin-bottom: 4px; }
+  .duzenle .baslik b { color: var(--accent); }
+
+  .sonuc { border-radius: 10px; padding: 9px 11px; font-size: 15px; line-height: 1.5; margin: 8px 0 4px; border: 1px solid; }
+  .sonuc.iyi { border-color: rgba(10,138,35,0.35); background: rgba(10,138,35,0.06); color: #0f4d1a !important; }
+  .sonuc.kotu { border-color: rgba(214,47,48,0.4); background: rgba(214,47,48,0.07); color: #7a1416 !important; }
+  .sonuc.uyari { border-color: rgba(23,87,172,0.4); background: rgba(23,87,172,0.07); color: #6b4300 !important; }
+  .satir { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 15px; color: #2b2f36; margin: 5px 0; }
+  .satir span:last-child { font: 12.5px var(--mono); color: var(--text); text-align: right; }
+  .not { color: var(--muted); font-size: 14px; line-height: 1.55; margin-top: 8px; }
+  .not code { font: 11px var(--mono); background: var(--derin); padding: 1px 5px; border-radius: 4px; }
+
+  @media (max-width: 1100px) {
+    html, body { overflow: auto; }
+    #app { grid-template-columns: 1fr; height: auto; }
+    #sahne { grid-template-rows: 70vh 270px; }
+    #yan { border-left: none; border-top: 1px solid var(--cizgi); }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="sahne">
+    <div class="cerceve">
+      <canvas id="harita"></canvas>
+      <div class="rozet">Saha · üstten görünüm (yerel ENU, m)</div>
+      <div id="aciklama">Bir <b>Görev 3 örneği</b> seç ya da hava aracını sürükleyip beacon'ları ayarla.</div>
+      <div id="ipucu">Hava aracını sürükle · Beacon'a tıkla: seç</div>
+    </div>
+    <div id="alt">
+      <div class="cerceve">
+        <canvas id="yakin"></canvas>
+        <div class="rozet" id="yakinBaslik">Yakın görünüm</div>
+        <div class="lejant">
+          <span><i style="background:transparent;border:2px solid #191919"></i>gerçek</span>
+          <span><i style="background:#1757ac"></i>tahmin + %99,7 elipsi</span>
+          <span><i style="background:#6a4ce2"></i>GPS</span>
+        </div>
+      </div>
+      <div class="cerceve">
+        <canvas id="artik"></canvas>
+        <div class="rozet">Artıklar · σ cinsinden (±3σ bandı)</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="yan">
+    <h1>Füzyon Simülatörü (anlık)</h1>
+    <div class="alt">Hafta 11, Görev 3 · Mesafelerden konum: ağırlıklı en küçük kareler (Gauss-Newton), tutarlılık testi ve bozuk beacon ayıklama. EKF'in zaman içindeki davranışı Görev 4'te eklenecek.</div>
+
+    <div class="kart">
+      <h2>Görev 3 örnekleri</h2>
+      <div class="dugmeler" id="ornekler"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Hava aracı</h2>
+      <div class="kaydirici"><span>x · doğu (m)</span><input type="range" id="ux" min="0" max="500" step="1"><input type="number" id="uxS" step="1"></div>
+      <div class="kaydirici"><span>y · kuzey (m)</span><input type="range" id="uy" min="0" max="500" step="1"><input type="number" id="uyS" step="1"></div>
+      <div class="kaydirici"><span>z · yükseklik (m)</span><input type="range" id="uz" min="5" max="300" step="1"><input type="number" id="uzS" step="1"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Füzyon ayarları</h2>
+      <div class="secim"><span>Barometre</span><div class="dugmeler" id="aBaro"></div></div>
+      <div class="secim"><span>Ağırlık</span><div class="dugmeler" id="aAgirlik"></div></div>
+      <div class="secim"><span>Anten kalibrasyonu</span><div class="dugmeler" id="aKalib"></div></div>
+      <div class="dugmeler" style="margin-top:10px"><button class="dugme" id="yeniOlcum">↻ Yeni ölçüm (gürültüyü yeniden çek)</button></div>
+      <div class="not">σ: UWB 0,1 m · LoRa 10 m · barometre 0,5 m. Ağırlık 1/σ² → bir UWB ölçümü bir LoRa ölçümünden 10 000 kat ağır basar.</div>
+    </div>
+
+    <div class="kart">
+      <h2>Beacon'lar</h2>
+      <table>
+        <thead><tr><th>Beacon</th><th>Tür</th><th>Ölçülen</th><th>Gerçek</th><th>Artık</th><th>Durum</th></tr></thead>
+        <tbody id="tablo"></tbody>
+      </table>
+      <div class="duzenle">
+        <div class="baslik">Seçili: <b id="secAd">B2</b></div>
+        <div class="secim"><span>Cevap</span><div class="dugmeler" id="bAktif"></div></div>
+        <div class="secim"><span>Tür</span><div class="dugmeler" id="bTur"></div></div>
+        <div class="kaydirici"><span>Anten gecikmesi (m)</span><input type="range" id="ba" min="0" max="3" step="0.1"><input type="number" id="baS" step="0.1"></div>
+        <div class="kaydirici"><span>Aykırı hata (m)</span><input type="range" id="bk" min="-5" max="5" step="0.1"><input type="number" id="bkS" step="0.1"></div>
+        <div class="not">Anten gecikmesi bilinir ve kalibrasyonla düşülür (10 ns ≈ 1,5 m). Aykırı hata bilinmez (ör. NLOS, arıza); onu ancak tutarlılık testi yakalar.</div>
+      </div>
+    </div>
+
+    <div class="kart">
+      <h2>Tutarlılık testi</h2>
+      <div id="test"></div>
+    </div>
+
+    <div class="kart">
+      <h2>Çıktı · GPS_INPUT</h2>
+      <div id="cikti"></div>
+    </div>
+
+    <div class="kart">
+      <h2>GPS izleme (spoofing)</h2>
+      <div class="kaydirici"><span>Sahte kayma (m)</span><input type="range" id="gk" min="0" max="100" step="0.5"><input type="number" id="gkS" step="0.5"></div>
+      <div id="gps"></div>
+      <div class="not">GPS filtreye girmez; yalnızca beacon çözümüyle karşılaştırılır. Kayma doğu yönünde uygulanır; GPS'in kendi hatası σ ≈ 2,5 m.</div>
+    </div>
+  </div>
+</div>
+
+<script src="js/fuzyon.js"></script>
+<script src="js/simulasyon.js"></script>
+</body>
+</html>
