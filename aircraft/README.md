@@ -5,10 +5,12 @@ Beacon mesafe ölçümlerinden konum üretir ve uçuş kartına GPS gibi verir.
 ## Akış
 1. **TWR ölçümü:** Kendi zaman diliminde menzildeki beacon'lara sırayla sorgu gönder ve gidiş-dönüş süresinden mesafeyi hesapla. Eğik mesafe uzunsa LoRa, kısaysa UWB kullan.
 2. **İlk konum:** Tüm ölçümlerden en küçük kareler (multilaterasyon) ile ilk konumu bul.
-3. **EKF:** Tahmin adımında IMU ve barometreyi, düzeltme adımında beacon mesafelerini kullan. Çıktı 5 Hz.
+3. **Füzyon (EKF) uçuş kartında:** Modül kendi EKF'ini çalıştırmaz. Çözdüğü konumu doğruluğuyla (`horiz_accuracy`, `vert_accuracy`) birlikte verir; IMU ve barometreyle birleştirmeyi ArduPilot EKF3 yapar. Barometrik irtifa karttan (ya da modülün kendi sensöründen) alınıp konum çözümüne kısıt olarak eklenebilir.
 4. **Aykırı ölçüm / NLOS:** Beklenenden çok sapan ölçümleri at.
 5. **Bütünlük:** Görülen beacon sayısı ve HDOP'u kontrol et. Yetersizse fix kalitesini düşür.
-6. **Çıktı:** MAVLink `GPS_INPUT` (5 Hz). Yedek olarak NMEA 0183 GGA/RMC.
+6. **Çıktı:** MAVLink `GPS_INPUT` (5 Hz) + 1 Hz `HEARTBEAT`; kartta `GPS1_TYPE=14`. NMEA 0183 GGA/RMC yalnızca MAVLink kullanmayan kartlar için yedek.
+
+> Başta çıkış NMEA ve EKF modülün içinde düşünülmüştü; sonra `GPS_INPUT` ve uçuş kartının EKF3'ü seçildi. Gerekçe: [`docs/kararlar.md`](../docs/kararlar.md) #7.
 
 ## Konum modülü ve simülatör (`konum/`)
 Akıştaki 2. adımın ilk sürümü: konumu bilinen beacon direklerine olan mesafelerden hava aracının konumunu hesaplar. TWR henüz yok; mesafe gerçek konumdan hesaplanıp gürültü ekleniyor.
