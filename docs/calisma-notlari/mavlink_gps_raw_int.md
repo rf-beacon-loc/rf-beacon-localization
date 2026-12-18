@@ -77,4 +77,4 @@ while True:
 | 4 bilinmeyen (saat hatası dahil) | Saat hatası bilinmeyeni yok, 3 bilinmeyen kalır. Güvenilirlik için yine en az 4 beacon hedefleniyor |
 | HDOP / VDOP | Beacon geometrisinden aynı yöntemle hesaplanır. Beacon'lar yerde olduğu için VDOP kötüdür, barometre gerekir |
 
-Bizim modül, hesapladığı konumu NMEA veya `GPS_INPUT` ile uçuş kartına verir. Sahada yer istasyonu yok ([`kararlar.md`](../kararlar.md) #12); `GPS_RAW_INT` yalnızca simülasyon ve testte, kartın bizim konumumuzu nasıl gördüğünü izlemek için kullanılır.
+Bizim modül, hesapladığı konumu `GPS_INPUT` ile uçuş kartına verir (NMEA yalnızca yedek). Sahada yer istasyonu yok ([`kararlar.md`](../kararlar.md) #12); `GPS_RAW_INT` yalnızca simülasyon ve testte, kartın bizim konumumuzu nasıl gördüğünü izlemek için kullanılır.

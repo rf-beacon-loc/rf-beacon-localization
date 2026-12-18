@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1330 900" width="1330" height="900" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="ok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#B9B9AC"/>
+    </marker>
+    <style>
+      .kutu{fill:#fff;stroke:#CFCFC4;stroke-width:2}
+      .ana{fill:#E6EEF8;stroke:#2B74D6;stroke-width:3}
+      .ok{fill:none;stroke:#C4C4B8;stroke-width:2}
+      .baslik{font-size:22px;font-weight:700;fill:#111}
+      .alt{font-size:19px;fill:#555}
+      .etiket{font-size:19px;fill:#555}
+      .vurgu{font-size:19px;fill:#1F5FB8;font-weight:600}
+    </style>
+  </defs>
+  <rect width="1330" height="900" fill="#fff"/>
+
+  <text x="42" y="56" font-size="25" font-weight="700" fill="#111">Bölge planından uçuş kartına: hava aracı modülü GPS yerine beacon'ları kullanır</text>
+
+  <!-- Planlama -->
+  <rect class="kutu" x="406" y="99" width="530" height="98" rx="14"/>
+  <text class="baslik" x="671" y="141" text-anchor="middle">Planlama modülü</text>
+  <text class="alt" x="671" y="170" text-anchor="middle">bölge → beacon listesi, ağ, kanallar</text>
+
+  <path class="ok" d="M459,197 V247 H247 V288" marker-end="url(#ok)"/>
+  <path class="ok" d="M884,197 V247 H1096 V288" marker-end="url(#ok)"/>
+  <text class="etiket" x="672" y="233" text-anchor="middle">beacon listesi</text>
+
+  <!-- 2. sıra -->
+  <rect class="kutu" x="53" y="290" width="388" height="126" rx="14"/>
+  <text class="baslik" x="247" y="332" text-anchor="middle">Yer beacon ağı</text>
+  <text class="alt" x="247" y="361" text-anchor="middle">sorguya TWR cevabı,</text>
+  <text class="alt" x="247" y="389" text-anchor="middle">uyku ve uyandırma</text>
+
+  <rect class="kutu" x="496" y="290" width="352" height="126" rx="14"/>
+  <text class="baslik" x="672" y="332" text-anchor="middle">RF ölçüm modeli</text>
+  <text class="alt" x="672" y="361" text-anchor="middle">gerçek konumdan</text>
+  <text class="alt" x="672" y="389" text-anchor="middle">gürültülü TWR mesafesi</text>
+
+  <rect class="kutu" x="902" y="290" width="388" height="126" rx="14"/>
+  <text class="baslik" x="1096" y="332" text-anchor="middle">Gazebo + ArduPilot SITL</text>
+  <text class="alt" x="1096" y="361" text-anchor="middle">dünya, sanal İHA,</text>
+  <text class="alt" x="1096" y="389" text-anchor="middle">gerçek konum, IMU, barometre</text>
+
+  <path class="ok" d="M443,353 H494" marker-start="url(#ok)" marker-end="url(#ok)"/>
+  <path class="ok" d="M902,353 H850" marker-end="url(#ok)"/>
+
+  <!-- RF <-> Hava aracı modülü -->
+  <path class="ok" d="M672,418 V514" marker-start="url(#ok)" marker-end="url(#ok)"/>
+  <text class="etiket" x="690" y="473">sorgu ve ölçümler</text>
+
+  <!-- Test -->
+  <rect class="kutu" x="36" y="516" width="352" height="126" rx="14"/>
+  <text class="baslik" x="212" y="558" text-anchor="middle">Test ve değerlendirme</text>
+  <text class="alt" x="212" y="587" text-anchor="middle">gerçek ve hesaplanan konum,</text>
+  <text class="alt" x="212" y="615" text-anchor="middle">senaryolar, metrikler</text>
+  <path class="ok" d="M442,580 H390" marker-end="url(#ok)"/>
+
+  <!-- Hava aracı modülü -->
+  <rect class="ana" x="442" y="516" width="460" height="126" rx="14"/>
+  <text class="baslik" x="672" y="558" text-anchor="middle">Hava aracı modülü</text>
+  <text class="alt" x="672" y="587" text-anchor="middle">keşif, konum çözümü (en küçük kareler),</text>
+  <text class="alt" x="672" y="615" text-anchor="middle">bütünlük, GPS_INPUT üretimi</text>
+
+  <!-- Modül <-> Uçuş kartı -->
+  <path class="ok" d="M620,642 V716" marker-end="url(#ok)"/>
+  <text class="vurgu" x="606" y="686" text-anchor="end">MAVLink GPS_INPUT, 5 Hz</text>
+  <path class="ok" d="M724,716 V644" marker-end="url(#ok)"/>
+  <text class="etiket" x="738" y="686">barometrik irtifa</text>
+
+  <!-- Uçuş kartı -->
+  <rect class="kutu" x="442" y="718" width="460" height="126" rx="14"/>
+  <text class="baslik" x="672" y="760" text-anchor="middle">Uçuş kartı (ArduPilot)</text>
+  <text class="vurgu" x="672" y="789" text-anchor="middle">EKF3: IMU + barometre + GPS_INPUT</text>
+  <text class="alt" x="672" y="817" text-anchor="middle">GPS sanır, uçuşa devam eder</text>
+
+  <!-- Gazebo -> kart (sensörler), kart -> Gazebo (kontrol) -->
+  <path class="ok" d="M1060,416 V760 H904" marker-end="url(#ok)"/>
+  <text class="etiket" x="1046" y="473" text-anchor="end">IMU, barometre</text>
+  <path class="ok" d="M902,812 H1202 V418" marker-end="url(#ok)"/>
+  <text class="etiket" x="1052" y="800" text-anchor="middle">uçuş kontrolü</text>
+</svg>
