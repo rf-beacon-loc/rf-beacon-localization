@@ -207,6 +207,8 @@ Her iki durumda da:
 1. Planlama modülü yerleşimi k = 4 yerine paket kaybını hesaba katarak (ör. çoğu noktada 5–6 görünür beacon) yapsın.
 2. Modül ham ölçümleri (beacon id, mesafe, kalite, zaman) kaydetsin; filtre ayarı ve testler bu kayıtlarla yapılır.
 
+TÜBİTAK önerisindeki "EKF modülde, çıkış NMEA" tasarımının değiştiği, gerekçesiyle birlikte dönem raporunda belirtilir.
+
 ## 8. Açık sorular / ölçülmesi gerekenler
 
 - SX1280 ranging değişiminin süresi seçilen SF ve bant genişliğinde kaç ms? 200 ms'ye kaç beacon sığar?
